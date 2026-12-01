@@ -591,7 +591,7 @@ class SolutionUiTest {
     fun hitChanceKeepsEditsMadeWhileComputing() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete(); deleteOnExit() }
         val engine = desktopEngine()
-        val api = Api(Engine { method, args ->
+        val api = testApi(Engine { method, args ->
             if (method == "wez") Thread.sleep(300) // a slow phone
             engine.call(method, args)
         })

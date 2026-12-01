@@ -134,7 +134,7 @@ class ArmoryUiTest {
     /** The app with [platform] (one with a camera); startApp takes only the fake. */
     private fun ComposeUiTest.startWith(platform: CameraPlatform): TestApp {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete(); deleteOnExit() }
-        val api = Api(desktopEngine())
+        val api = testApi()
         setContent { BalCalcApp(api, startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()

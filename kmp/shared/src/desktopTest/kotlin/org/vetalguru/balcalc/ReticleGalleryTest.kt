@@ -37,7 +37,7 @@ import org.vetalguru.balcalc.ui.ReticleView
 class ReticleGalleryTest {
     @Test
     fun everyReticleDraws() = runDesktopComposeUiTest(500, 500) {
-        val api = Api(desktopEngine())
+        val api = testApi()
         val reticles = runBlocking {
             api.call("open", buildJsonObject { put("path", ":memory:") })
             api.call("seed", buildJsonObject {
