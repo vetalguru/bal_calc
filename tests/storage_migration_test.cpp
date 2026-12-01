@@ -1,6 +1,8 @@
-// Schema migrations. v3: a v2 database (every profile owning its rifle, scope and
-// cartridge) becomes independent rifles and cartridges plus their pairs;
-// v4: a profile keeps its drag scale factor (DSF) table.
+// Schema migrations: a database of every older version reaches the latest with
+// its data; a failed migration leaves the file as it was; released migrations
+// stay as they shipped. v3: a v2 database (every profile owning its rifle,
+// scope and cartridge) becomes independent rifles and cartridges plus their
+// pairs; v4: a profile keeps its drag scale factor (DSF) table.
 #include <ballistics/storage/database.h>
 #include <ballistics/storage/repository.h>
 #include <ballistics/storage/solution.h>
@@ -8,13 +10,212 @@
 #include <sqlite_manager/connection.h>
 #include <sqlite_manager/statement.h>
 
+#include <array>
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 #include "../storage/src/schema.h"
 
 namespace ballistics::storage {
 namespace {
+
+// A database file in the temp folder, gone again with the object.
+class TempFile {
+   public:
+    explicit TempFile(const std::string& name)
+        : path_(std::filesystem::temp_directory_path() / ("balcalc_migration_" + name + ".db")) {
+        std::filesystem::remove(path_);
+    }
+    ~TempFile() {
+        std::error_code ec;
+        std::filesystem::remove(path_, ec);
+    }
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+    TempFile(TempFile&&) = delete;
+    TempFile& operator=(TempFile&&) = delete;
+    [[nodiscard]] std::string path() const { return path_.string(); }
+
+   private:
+    std::filesystem::path path_;
+};
+
+// What an older app left behind: the migrations up to `version` run as that
+// app ran them, with `data` added at version `data_at`, before the later ones.
+void MakeDatabase(const std::string& path, std::int64_t version, std::int64_t data_at,
+                  const char* data) {
+    sqlite_manager::Connection c;
+    ASSERT_TRUE(c.Open(path).ok());
+    for (const detail::Migration& m : detail::Migrations()) {
+        if (m.version > version) {
+            break;
+        }
+        ASSERT_TRUE(c.Execute(m.sql).ok()) << "v" << m.version;
+        if (m.version == data_at) {
+            ASSERT_TRUE(c.Execute(data).ok()) << "data at v" << m.version;
+        }
+    }
+    ASSERT_TRUE(c.Execute("PRAGMA user_version = " + std::to_string(version)).ok());
+    ASSERT_TRUE(c.Close().ok());
+}
+
+std::int64_t Count(sqlite_manager::Connection& c, const std::string& sql) {
+    auto stmt = sqlite_manager::Statement::Prepare(c, sql);
+    if (!stmt || !stmt.value().Step()) {
+        ADD_FAILURE() << "cannot run: " << sql;
+        return -1;
+    }
+    return stmt.value().ColumnInt64(0);
+}
+
+// FNV-1a: a fingerprint of a migration's SQL, the same on every platform.
+std::uint64_t Fingerprint(std::string_view text) {
+    std::uint64_t hash = 14695981039346656037ULL;
+    for (const char ch : text) {
+        hash ^= static_cast<unsigned char>(ch);
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
+// A v1 database as the first versions wrote it: one profile per rifle,
+// scope and cartridge, a shot log, conditions with wind.
+constexpr const char* kVersionOneData = R"sql(
+INSERT INTO bullet (id, name, caliber, diameter_m, mass_kg, drag_kind, drag_table, bc, source)
+    VALUES (1, 'SMK 175', '.308', 0.00782, 0.01134, 'bc', 'G7', 0.243, 'user');
+INSERT INTO bullet_bc_band (bullet_id, velocity_mps, bc) VALUES (1, 600, 0.240), (1, 800, 0.245);
+INSERT INTO cartridge (id, name, bullet_id, muzzle_velocity_mps, powder_sensitivity_per_k)
+    VALUES (1, 'Tikka load', 1, 790, 0.0012);
+INSERT INTO cartridge_velocity_point (cartridge_id, powder_temp_k, velocity_mps)
+    VALUES (1, 263.15, 770), (1, 303.15, 800);
+INSERT INTO rifle (id, name, caliber, twist_m, sight_height_m)
+    VALUES (1, 'Tikka', '.308 Win', 0.254, 0.045);
+INSERT INTO reticle (id, name, units) VALUES (1, 'Mil-dot', 'mrad');
+INSERT INTO scope (id, name, click_units, click_vertical_rad, click_horizontal_rad, reticle_id)
+    VALUES (1, 'Scope', 'moa', 0.0000727, 0.0000727, 1);
+INSERT INTO profile (id, name, rifle_id, scope_id, cartridge_id, zero_range_m, zero_offset_up_m,
+                     zero_altitude_m, zero_pressure_pa, zero_temperature_k, zero_humidity,
+                     zero_powder_temp_k, velocity_scale, drag_scale)
+    VALUES (1, 'Tikka', 1, 1, 1, 200, 0.01, 350, 97000, 268.15, 0.4, 270.15, 1.01, 0.98);
+INSERT INTO dope_log (profile_id, range_m, observed_elevation_rad, altitude_m, pressure_pa,
+                      temperature_k, humidity)
+    VALUES (1, 600, 0.004, 0, 101325, 288.15, 0.5), (1, 800, 0.0065, 0, 101325, 288.15, 0.5);
+INSERT INTO conditions (id, name, temperature_k) VALUES (1, 'Range', 278.15);
+INSERT INTO wind_zone (conditions_id, seq, until_range_m, speed_mps, from_rad)
+    VALUES (1, 0, 500, 3, 1.57), (1, 1, 1000, 5, 1.57);
+INSERT INTO app_setting (key, value) VALUES ('units', 'mrad');
+)sql";
+
+TEST(StorageMigration, EveryOlderVersionReachesTheLatestWithItsData) {
+    for (std::int64_t from = 1; from <= Database::LatestSchemaVersion(); ++from) {
+        SCOPED_TRACE("from v" + std::to_string(from));
+        const TempFile file("from_v" + std::to_string(from));
+        MakeDatabase(file.path(), from, 1, kVersionOneData);
+
+        Database db;
+        ASSERT_TRUE(db.Open(file.path()).ok());
+        EXPECT_EQ(db.SchemaVersion().value(), Database::LatestSchemaVersion());
+        auto& c = db.connection();
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM pragma_foreign_key_check"), 0);
+        EXPECT_EQ(
+            Count(c, "SELECT count(*) FROM pragma_integrity_check WHERE integrity_check <> 'ok'"),
+            0);
+
+        // Nothing lost on the way.
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM bullet_bc_band WHERE bullet_id = 1"), 2);
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM cartridge_velocity_point WHERE cartridge_id = 1"),
+                  2);
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM dope_log WHERE profile_id = 1"), 2);
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM wind_zone WHERE conditions_id = 1"), 2);
+        EXPECT_EQ(Count(c, "SELECT count(*) FROM app_setting WHERE value = 'mrad'"), 1);
+
+        const LoadedProfile tikka = LoadProfile(db, 1).value();
+        EXPECT_EQ(tikka.rifle.name, "Tikka");
+        EXPECT_DOUBLE_EQ(tikka.rifle.zero_range_m, 200.0);  // v3: from the profile
+        EXPECT_DOUBLE_EQ(tikka.rifle.zero_atmosphere.pressure_pa, 97000.0);
+        EXPECT_DOUBLE_EQ(tikka.rifle.zero_powder_temp_k, 270.15);
+        ASSERT_TRUE(tikka.scope.has_value());
+        EXPECT_EQ(tikka.scope->click_units, "moa");
+        EXPECT_EQ(tikka.scope->focal_plane, "ffp");  // v2: the default
+        EXPECT_EQ(tikka.cartridge.caliber, ".308 Win");
+        EXPECT_DOUBLE_EQ(tikka.profile.zero_offset_up_m, 0.01);
+        EXPECT_DOUBLE_EQ(tikka.profile.velocity_scale, 1.01);
+        EXPECT_TRUE(tikka.profile.dsf.empty());
+
+        ConditionsRecord air;
+        air.atmosphere = tikka.rifle.zero_atmosphere;
+        auto sol = Solve(tikka, air, 1000.0);
+        ASSERT_TRUE(sol.ok()) << sol.error().message;
+    }
+}
+
+TEST(StorageMigration, ProfilesSharingARifleGiveItTheFirstOnesZero) {
+    const TempFile file("shared_rifle");
+    MakeDatabase(file.path(), 2, 2, R"sql(
+INSERT INTO bullet (id, name, diameter_m, mass_kg, drag_kind, drag_table, bc)
+    VALUES (1, 'A', 0.00782, 0.01134, 'bc', 'G7', 0.243), (2, 'B', 0.00782, 0.0108, 'bc', 'G7', 0.22);
+INSERT INTO cartridge (id, name, bullet_id, muzzle_velocity_mps) VALUES (1, 'A', 1, 790), (2, 'B', 2, 820);
+INSERT INTO rifle (id, name, caliber) VALUES (1, 'Shared', '.308 Win');
+INSERT INTO profile (id, name, rifle_id, cartridge_id, zero_range_m) VALUES (2, 'Second', 1, 2, 300),
+                                                                           (1, 'First', 1, 1, 200);
+)sql");
+    Database db;
+    ASSERT_TRUE(db.Open(file.path()).ok());
+    EXPECT_DOUBLE_EQ(LoadProfile(db, 1).value().rifle.zero_range_m, 200.0);
+    EXPECT_DOUBLE_EQ(LoadProfile(db, 2).value().rifle.zero_range_m, 200.0);  // the same rifle
+    EXPECT_EQ(LoadProfile(db, 2).value().cartridge.caliber, ".308 Win");
+}
+
+TEST(StorageMigration, AFailedMigrationLeavesTheDatabaseAsItWas) {
+    // Two v2 profiles of the same rifle and cartridge break v3's one pair per
+    // rifle and cartridge: Open fails, and the file stays a whole v2 database.
+    const TempFile file("failed");
+    MakeDatabase(file.path(), 2, 2, R"sql(
+INSERT INTO bullet (id, name, diameter_m, mass_kg, drag_kind, drag_table, bc)
+    VALUES (1, 'A', 0.00782, 0.01134, 'bc', 'G7', 0.243);
+INSERT INTO cartridge (id, name, bullet_id, muzzle_velocity_mps) VALUES (1, 'A', 1, 790);
+INSERT INTO rifle (id, name) VALUES (1, 'R');
+INSERT INTO profile (id, name, rifle_id, cartridge_id, zero_range_m) VALUES (1, 'One', 1, 1, 100),
+                                                                           (2, 'Two', 1, 1, 300);
+)sql");
+    {
+        Database db;
+        EXPECT_FALSE(db.Open(file.path()).ok());
+    }
+    sqlite_manager::Connection c;
+    ASSERT_TRUE(c.Open(file.path()).ok());
+    EXPECT_EQ(Count(c, "PRAGMA user_version"), 2);
+    EXPECT_EQ(Count(c, "SELECT count(*) FROM profile WHERE zero_range_m IN (100, 300)"), 2);
+    EXPECT_EQ(
+        Count(c, "SELECT count(*) FROM pragma_table_info('rifle') WHERE name = 'zero_range_m'"), 0);
+    ASSERT_TRUE(c.Close().ok());
+}
+
+TEST(StorageMigration, ReleasedMigrationsStayAsTheyShipped) {
+    // Databases in users' hands went through these: a changed one would leave
+    // theirs different from a new one. Add a migration with its fingerprint;
+    // never change one.
+    const std::array shipped{
+        0xa1f5854d88777368ULL,  // v1
+        0x3e9917d11105c129ULL,  // v2
+        0x85d61d5c59bda9cbULL,  // v3
+        0x7f5222bc3d12a1aaULL,  // v4
+        0xfe6b003e39b6464dULL,  // v5
+        0x74f24d6da514d810ULL,  // v6
+    };
+    const auto& migrations = detail::Migrations();
+    ASSERT_EQ(migrations.size(), std::size(shipped))
+        << "a new migration needs its fingerprint here";
+    for (std::size_t i = 0; i < migrations.size(); ++i) {
+        EXPECT_EQ(migrations[i].version, static_cast<std::int64_t>(i + 1))
+            << "versions go 1, 2, 3...";
+        EXPECT_EQ(Fingerprint(migrations[i].sql), shipped[i])
+            << "v" << migrations[i].version << " changed; its fingerprint is 0x" << std::hex
+            << Fingerprint(migrations[i].sql);
+    }
+}
 
 TEST(StorageMigration, VersionTwoProfilesBecomeRiflesCartridgesAndPairs) {
     const auto path = (std::filesystem::temp_directory_path() / "balcalc_v2.db").string();
