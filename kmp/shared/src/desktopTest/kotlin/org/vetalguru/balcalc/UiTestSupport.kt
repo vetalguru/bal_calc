@@ -15,7 +15,10 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.swing.Swing
 import org.vetalguru.balcalc.core.Api
+import org.vetalguru.balcalc.core.Engine
 import org.vetalguru.balcalc.core.desktopEngine
 import org.vetalguru.balcalc.core.desktopSeed
 
@@ -30,11 +33,18 @@ class TestApp(val api: Api, val db: File, val platform: FakePlatform) {
     fun call(method: String, args: JsonObject = JsonObject(emptyMap())): JsonElement = runBlocking { api.call(method, args) }
 }
 
+/**
+ * The core for a UI test: its answers come back on the UI thread, as in the
+ * app. The test's composition has no dispatcher, so they would otherwise go
+ * on in the IO thread and change state while the UI thread draws.
+ */
+fun testApi(engine: Engine = desktopEngine()) = Api(engine, resultContext = Dispatchers.Swing)
+
 /** The app on a fresh seeded database; with [sample] the sample rifle and cartridge are added. */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.startApp(sample: Boolean = true, platform: FakePlatform = FakePlatform()): TestApp {
     val db = File.createTempFile("balcalc-test", ".db").apply { delete(); deleteOnExit() }
-    val api = Api(desktopEngine())
+    val api = testApi()
     setContent { BalCalcApp(api, startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
     waitUntil(timeoutMillis = 30_000) { exists("navSolution") }
     if (sample) {

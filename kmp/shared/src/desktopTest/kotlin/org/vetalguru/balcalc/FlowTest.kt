@@ -79,7 +79,7 @@ class FlowTest {
     /** The main flow at one screen size; [fontScale] is the phone's font size setting. */
     private fun run(width: Int, height: Int, name: String, fontScale: Float = 1f) = runDesktopComposeUiTest(width, height) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
-        val api = Api(desktopEngine())
+        val api = testApi()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 BalCalcApp(api, startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false)
@@ -141,7 +141,7 @@ class FlowTest {
     fun armory() = runDesktopComposeUiTest(400, 820) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform()
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
 
         // A rifle through its editor.
@@ -226,7 +226,7 @@ class FlowTest {
 
     private fun ComposeUiTest.startWithSample(): File {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
-        val api = Api(desktopEngine()).also { testApi = it }
+        val api = testApi().also { testApi = it }
         setContent { BalCalcApp(api, startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
@@ -246,7 +246,7 @@ class FlowTest {
     @Test
     fun rifleAndScopeFromTheLibrary() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("navArmory").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("new") }
@@ -293,7 +293,7 @@ class FlowTest {
     fun rifleThroughAQrCode() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform()
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") }
@@ -331,7 +331,7 @@ class FlowTest {
     fun photoOfARifle() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform().apply { image = pngOf(1600, 1200) }
-        val api = Api(desktopEngine())
+        val api = testApi()
         setContent { BalCalcApp(api, startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil("sample button", 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
@@ -505,7 +505,7 @@ class FlowTest {
     fun rangeCardColumnsWindsAndExport() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform()
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") }
@@ -541,7 +541,7 @@ class FlowTest {
     fun widgetLines() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform()
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") }
@@ -933,7 +933,7 @@ class FlowTest {
         }.toByteArray()
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val platform = FakePlatform().apply { image = png }
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = platform, greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") }
@@ -978,7 +978,7 @@ class FlowTest {
     fun phoneSensors() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
         val sensors = FakeSensors()
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(sensors = sensors), greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(sensors = sensors), greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") }
@@ -1249,7 +1249,7 @@ class FlowTest {
     @Test
     fun chartWithoutRifleExplains() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete() }
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), greeting = false) }
         waitUntil(timeoutMillis = 30_000) { exists("navTable") }
         onNodeWithTag("navTable").performClick()
         onNodeWithTag("chartTab").performClick()

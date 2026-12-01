@@ -5,6 +5,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -33,14 +35,25 @@ class SeedFile(val name: String, read: () -> String) {
 /**
  * The app's single way into the C++ core. Calls run one at a time off the
  * UI thread: the core keeps session state and is not thread-safe.
+ *
+ * A call goes on in [resultContext] once the core has answered. The app
+ * needs none: its callers run on the UI dispatcher, and the call comes back
+ * there. A UI test's composition has no dispatcher of its own, so without
+ * one the caller would go on in the IO thread and change state while the
+ * UI thread draws (a LazyColumn then reads an item that is gone).
  */
-class Api(private val engine: Engine) {
+class Api(private val engine: Engine, private val resultContext: CoroutineContext = EmptyCoroutineContext) {
     private val mutex = Mutex()
 
-    suspend fun call(method: String, args: JsonObject = JsonObject(emptyMap())): JsonElement =
-        mutex.withLock {
-            withContext(Dispatchers.IO) { parse(method, engine.call(method, args.toString())) }
+    suspend fun call(method: String, args: JsonObject = JsonObject(emptyMap())): JsonElement {
+        // A failure too: the caller's catch changes state as well.
+        val result = runCatching {
+            mutex.withLock {
+                withContext(Dispatchers.IO) { parse(method, engine.call(method, args.toString())) }
+            }
         }
+        return withContext(resultContext) { result.getOrThrow() }
+    }
 
     private var started = false
 

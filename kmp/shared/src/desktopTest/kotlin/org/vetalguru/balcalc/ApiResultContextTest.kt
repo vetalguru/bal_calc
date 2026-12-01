@@ -1,0 +1,52 @@
+package org.vetalguru.balcalc
+
+import java.util.concurrent.Executors
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.vetalguru.balcalc.core.Api
+import org.vetalguru.balcalc.core.ApiException
+import org.vetalguru.balcalc.core.Engine
+
+/**
+ * A call goes on in the Api's result context, answered or failed: a caller
+ * without a dispatcher of its own (a UI test's composition) must not go on in
+ * the IO thread, where a change of state races the drawing.
+ */
+class ApiResultContextTest {
+    private val ui = Executors.newSingleThreadExecutor { Thread(it, "ui") }.asCoroutineDispatcher()
+    private val engine = Engine { method, _ ->
+        if (method == "fail") """{"ok":false,"error":"No such rifle."}""" else """{"ok":true,"result":{}}"""
+    }
+
+    /** Where a caller that never dispatches (as the test's composition does) goes on after the call. */
+    private fun after(api: Api, method: String): String = runBlocking {
+        withContext(Dispatchers.Unconfined) {
+            try {
+                api.call(method)
+            } catch (e: ApiException) {
+                assertEquals("No such rifle.", e.message)
+            }
+            Thread.currentThread().name.substringBefore(" @")
+        }
+    }
+
+    @Test
+    fun answerAndFailureComeBackInTheResultContext() = ui.use {
+        val api = Api(engine, resultContext = ui)
+        assertEquals("ui", after(api, "state"))
+        assertEquals("ui", after(api, "fail"))
+    }
+
+    /** Without one (the app: its callers are on the UI dispatcher already) nothing changes. */
+    @Test
+    fun withoutOneTheCallerGoesOnWhereTheCoreAnswered() {
+        val where = after(Api(engine), "state")
+        assert(where.startsWith("DefaultDispatcher-worker")) { where }
+        assertFailsWith<ApiException> { runBlocking { Api(engine).call("fail") } }
+    }
+}

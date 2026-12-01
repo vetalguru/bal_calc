@@ -26,7 +26,7 @@ class GreetingUiTest {
     @Test
     fun greetingAnsweredByItsButton() = runDesktopComposeUiTest(412, 915) {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete(); deleteOnExit() }
-        setContent { BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform()) }
+        setContent { BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform()) }
         waitUntil(timeoutMillis = 30_000) { exists("greeting") }
         onNodeWithTag("greeting").assertTextEquals("Слава Україні!")
         System.getProperty("balcalc.screenshots")?.let { dir ->
@@ -48,7 +48,7 @@ class GreetingUiTest {
         val db = File.createTempFile("balcalc-test", ".db").apply { delete(); deleteOnExit() }
         var quit = false
         setContent {
-            BalCalcApp(Api(desktopEngine()), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), onQuit = { quit = true })
+            BalCalcApp(testApi(), startup = { start(db.path) { desktopSeed() } }, platform = FakePlatform(), onQuit = { quit = true })
         }
         waitUntil(timeoutMillis = 30_000) { exists("greeting") }
         assertTrue(exists("greetingFlag"))
