@@ -248,6 +248,7 @@ class SolutionUiTest {
             down(center)
             repeat(kotlin.math.abs(rows) * 4) { moveBy(Offset(0f, row / 4)) }
             moveBy(Offset(0f, row)) // past the touch slop
+            advanceEventTime(300) // held still: no fling
             up()
         }
         drag("range", 3)
@@ -264,6 +265,24 @@ class SolutionUiTest {
         waitUntil(timeoutMillis = 10_000) { app.condition("windSpeed") >= 1.0 }
         drag("lookAngle", -2)
         waitUntil(timeoutMillis = 10_000) { app.condition("lookAngleDeg") <= -1.0 && shown("lookAngle").startsWith("↓") }
+    }
+
+    /** A flick coasts on past where the finger left the drum, slows down and stops on the step grid. */
+    @Test
+    fun wheelFlickCoastsAndStopsOnAStep() = runDesktopComposeUiTest(412, 915) {
+        val app = startApp()
+        val start = app.condition("targetRangeM")
+        onNodeWithTag("range").performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(0f, -12.dp.toPx())) } // up, fast: 48 dp, under two tiles
+            up()
+        }
+        mainClock.advanceTimeBy(3_000) // the coast and the spring, on the test's clock
+        waitForIdle()
+        val end = app.condition("targetRangeM")
+        assertTrue(end - start > 20.0, "coasted from $start to $end") // more than the finger moved
+        assertEquals(0.0, end % 10, "$end")
+        waitUntil(timeoutMillis = 10_000) { shown("range") == end.toInt().toString() }
     }
 
     /** The wheels' dialogs: the angle typed, OK sets a value, Cancel leaves it. */
