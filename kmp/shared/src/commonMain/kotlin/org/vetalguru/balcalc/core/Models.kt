@@ -221,6 +221,16 @@ data class DsfResult(
     val rmsAfter: Double = 0.0,
 )
 
+/** The muzzle velocity from a hit (mvFromHit): the pair's velocity scale that gives it, the velocity now and then. */
+@Serializable
+data class MvCalc(
+    val ok: Boolean = false,
+    val error: String = "",
+    val velocityScale: Double = 1.0,
+    val mvNowMps: Double = 0.0,
+    val mvMps: Double = 0.0,
+)
+
 /** What the BC calculator found (bcCalculator). */
 @Serializable
 data class BcCalc(val ok: Boolean = false, val error: String = "", val bc: Double = 0.0, val table: String = "")

@@ -132,6 +132,38 @@ void Api::Impl::AddTruingHandlers(HandlerMap& h) {
              }
              return {{"ok", r.ok}, {"error", r.error}, {"bc", r.bc}, {"table", table}};
          }},
+        {"mvFromHit",
+         [](I& s, const json& a) -> json {
+             if (s.profile_id == 0) {
+                 throw Failure("Choose a rifle and a cartridge.");
+             }
+             const al::VelocityResult r =
+                 al::MvFromHit(Must(bs::LoadProfile(s.db, s.profile_id)), Num(a, "rangeM"),
+                               Num(a, "elevation") * s.UnitRad(), s.Session());
+             return {{"ok", r.ok},
+                     {"error", r.error},
+                     {"velocityScale", r.velocity_scale},
+                     {"mvNowMps", r.muzzle_velocity_now_mps},
+                     {"mvMps", r.muzzle_velocity_mps}};
+         }},
+        {"applyVelocityScale",
+         [](I& s, const json& a) -> json {
+             if (s.profile_id == 0) {
+                 throw Failure("Choose a rifle and a cartridge.");
+             }
+             const double scale = Num(a, "velocityScale");
+             if (!(scale >= 0.5 && scale <= 2.0)) {
+                 throw Failure("Check the velocity scale.");
+             }
+             // A velocity-only truing: the drag scale stays.
+             const auto p = Must(bs::LoadProfile(s.db, s.profile_id));
+             al::TruingResult t;
+             t.ok = true;
+             t.velocity_scale = scale;
+             t.drag_scale = p.profile.drag_scale;
+             Must(al::ApplyTruing(s.db, s.profile_id, t));
+             return json::object();
+         }},
         {"computeDsf", [](I& s, const json&) -> json { return s.Dsf(); }},
         {"applyDsf",
          [](I& s, const json&) -> json {

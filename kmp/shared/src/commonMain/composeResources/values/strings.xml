@@ -21,7 +21,7 @@
     <string name="tools_bullet">Bullet</string>
     <string name="tool_group_note">Group size and where it centres</string>
     <string name="tool_stopwatch_note">A stopwatch over a known width; into the conditions</string>
-    <string name="tool_bc_note">From two chronograph readings</string>
+    <string name="tool_bc_note">From two chronographs or a hit</string>
     <string name="tool_sight_note">From a caliper; into the current rifle</string>
     <string name="tools_range">Range</string>
     <string name="tool_ranging">Range from the reticle</string>
@@ -46,6 +46,25 @@
     <string name="ranging_range_result">Range</string>
     <string name="ranging_size_result">Size</string>
     <string name="ranging_to_solution">To the solution</string>
+    <string name="tool_velocity">Muzzle velocity from a hit</string>
+    <string name="tool_velocity_note">The range and the correction that hit</string>
+    <string name="tool_chrono">Chronograph</string>
+    <string name="tool_chrono_note">Mean, SD and spread of a string</string>
+    <string name="velocity_hit">The hit</string>
+    <string name="velocity_hit_note">Where it hit with the rifle and cartridge chosen, in today's conditions.</string>
+    <string name="velocity_elevation">Elevation that hit</string>
+    <string name="velocity_result">Muzzle velocity</string>
+    <string name="velocity_now">Now the solution takes %1$s %2$s</string>
+    <string name="velocity_apply">Apply to the pair</string>
+    <string name="velocity_applied">Applied: the pair's velocity is trued.</string>
+    <string name="chrono_shots">Shots</string>
+    <string name="chrono_velocity">Velocity</string>
+    <string name="chrono_add">Add</string>
+    <string name="chrono_mean">Mean</string>
+    <string name="chrono_spread">%1$d shots · SD %2$s · ES %3$s %4$s</string>
+    <string name="chrono_to_cartridge">To the cartridge</string>
+    <string name="chrono_saved">Saved: the mean at today's powder temperature, SD and ES.</string>
+    <string name="unit_fps">ft/s</string>
     <string name="unit_yd">yd</string>
 
     <!-- Units -->
@@ -688,6 +707,9 @@
     <string name="wizard_load_note">Your recipe, for reference: it does not change the calculation.</string>
     <string name="wizard_velocity_note">The muzzle velocity matters most. Measure it with a chronograph in your rifle.</string>
     <string name="core_47">Check the handload: charge, lengths and velocity spread.</string>
+    <string name="core_48">The bullet does not reach this range.</string>
+    <string name="core_49">No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction.</string>
+    <string name="core_50">Check the velocity scale.</string>
     <string name="core_41">Check the horizontal click value.</string>
     <string name="core_42">Check the rifling and the muzzle device.</string>
     <string name="core_43">Rail slope must be between 0 and 60 MOA (17.5 MRAD).</string>

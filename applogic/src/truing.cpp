@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 namespace ballistics::applogic {
@@ -657,6 +658,63 @@ BcResult BcFromChronograph(const std::string& table, double v_near_mps, double v
     return BcOrError(
         BcFromVelocities(*id, v_near_mps, v_far_mps, distance_m, ToConditions(s).atmosphere),
         "No BC between 0.02 and 2 gives these measurements.");
+}
+
+VelocityResult MvFromHit(const storage::LoadedProfile& profile, double range_m,
+                         double elevation_rad, const SessionConditions& s) {
+    VelocityResult r;
+    if (!(range_m > 0.0)) {
+        r.error = "Enter a target range.";
+        return r;
+    }
+    const storage::ConditionsRecord c = ToConditions(s);
+    const double base = profile.profile.velocity_scale;
+    storage::LoadedProfile p = profile;
+    // The elevation needed at the range and the muzzle velocity, with the
+    // pair's velocity scale times `k`.
+    auto at = [&](double k) -> std::optional<std::pair<double, double>> {
+        p.profile.velocity_scale = base * k;
+        auto sol = storage::Solve(p, c, range_m + 1.0);
+        if (!sol) {
+            return std::nullopt;
+        }
+        const auto pt = sol.value().trajectory.AtSlantRange(range_m);
+        if (!pt) {
+            return std::nullopt;
+        }
+        return std::make_pair(pt->hold_elevation_rad, sol.value().shot.muzzle_velocity_mps);
+    };
+    const auto now = at(1.0);
+    if (!now) {
+        r.error = "The bullet does not reach this range.";
+        return r;
+    }
+    // Faster needs less elevation: bisect k between a third slower and half
+    // as fast again.
+    double lo = 0.67;
+    double hi = 1.5;
+    const auto slow = at(lo);
+    const auto fast = at(hi);
+    if (!fast || !slow || elevation_rad < fast->first || elevation_rad > slow->first) {
+        r.error = "No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction.";
+        return r;
+    }
+    for (int i = 0; i < 60; ++i) {
+        const double mid = (lo + hi) / 2;
+        const auto m = at(mid);
+        if (!m) {
+            lo = mid;  // too slow to get there: faster
+            continue;
+        }
+        (m->first > elevation_rad ? lo : hi) = mid;
+    }
+    const double k = (lo + hi) / 2;
+    const auto fit = at(k);
+    r.ok = fit.has_value();
+    r.velocity_scale = base * k;
+    r.muzzle_velocity_now_mps = now->second;
+    r.muzzle_velocity_mps = fit ? fit->second : 0.0;
+    return r;
 }
 
 BcResult BcFromHit(const storage::LoadedProfile& profile, const std::string& table, double range_m,

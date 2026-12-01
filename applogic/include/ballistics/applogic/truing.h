@@ -116,6 +116,19 @@ BcResult BcFromChronograph(const std::string& table, double v_near_mps, double v
 BcResult BcFromHit(const storage::LoadedProfile& profile, const std::string& table, double range_m,
                    double elevation_rad, const SessionConditions& s);
 
+// Muzzle velocity from a hit: the velocity scale of the pair with which the
+// elevation that hit at `range_m` is what the app solves, everything else
+// (drag, zero, powder) as it is. Applied, it is a velocity-only truing.
+struct VelocityResult {
+    bool ok = false;
+    std::string error;
+    double velocity_scale = 1.0;           // the pair's, absolute
+    double muzzle_velocity_now_mps = 0.0;  // with the pair's scale now, in the session's powder
+    double muzzle_velocity_mps = 0.0;      // with the fitted scale
+};
+VelocityResult MvFromHit(const storage::LoadedProfile& profile, double range_m,
+                         double elevation_rad, const SessionConditions& s);
+
 }  // namespace ballistics::applogic
 
 #endif  // BALLISTICS_APPLOGIC_TRUING_H
