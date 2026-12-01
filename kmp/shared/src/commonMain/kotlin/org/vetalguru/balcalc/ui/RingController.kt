@@ -51,7 +51,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -237,7 +239,8 @@ private fun WheelHeader(text: String) {
 
 /**
  * The ring: the target fixed at the top with the line of fire, the wind's
- * mark where it blows from (an arrow from it to the centre: where it goes).
+ * mark where it blows from (an arrow from it to the centre: where it goes),
+ * the clock's hours ticked on it.
  * A touch or drag on the ring sets the wind in 15° steps.
  */
 @Composable
@@ -245,6 +248,9 @@ private fun Ring(fromDeg: Double, onChange: (Double) -> Unit, modifier: Modifier
     val track = MaterialTheme.colorScheme.outlineVariant
     val target = MaterialTheme.colorScheme.primary
     val onMark = MaterialTheme.colorScheme.surface
+    val ticks = MaterialTheme.colorScheme.onSurfaceVariant
+    val hourStyle = MaterialTheme.typography.labelMedium.copy(color = ticks)
+    val measurer = rememberTextMeasurer()
     val change by rememberUpdatedState(onChange)
     fun angleAt(p: Offset, w: Float, h: Float): Double? {
         val dx = p.x - w / 2
@@ -266,6 +272,23 @@ private fun Ring(fromDeg: Double, onChange: (Double) -> Unit, modifier: Modifier
         val r = size.minDimension / 2 - 32.dp.toPx()
         val c = center
         drawCircle(track, r, c, style = Stroke(10.dp.toPx()))
+        // The hours of the clock the wind is told by: a tick across the ring
+        // for each, longer at 3, 6 and 9 with the hour outside (12 is the
+        // target's notch).
+        for (hour in 1..11) {
+            val ha = hour * 30 * PI / 180
+            val out = Offset(sin(ha).toFloat(), -cos(ha).toFloat())
+            val major = hour % 3 == 0
+            val half = (if (major) 8.dp else 5.dp).toPx()
+            drawLine(ticks, c + out * (r - half), c + out * (r + half), (if (major) 2.dp else 1.5.dp).toPx())
+            // Not under the wind's mark: the mark tells that hour itself.
+            val underMark = abs(((fromDeg - hour * 30) % 360 + 540) % 360 - 180) < 20
+            if (major && !underMark) {
+                val t = measurer.measure(hour.toString(), hourStyle)
+                val at = c + out * (r + 17.dp.toPx())
+                drawText(t, topLeft = Offset(at.x - t.size.width / 2f, at.y - t.size.height / 2f))
+            }
+        }
         // The target above the ring, out of the wind mark's way; a notch on
         // the ring points to it (the line of fire).
         drawTarget(Offset(c.x, c.y - r - 19.dp.toPx()), target, onMark)
