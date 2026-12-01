@@ -69,6 +69,18 @@ TEST_F(Handloads, RecipeRoundTrips) {
     EXPECT_NEAR(c.coal_m, units::InchToM(2.81), 1e-12);
 }
 
+TEST_F(Handloads, VelocityMeasuredInFrostRoundTrips) {
+    CartridgeForm f = Handload();
+    f.powder_reference_c = -5.0;
+    const Id id = SaveCartridgeForm(db_, f).value();
+    EXPECT_NEAR(LoadCartridgeForm(db_, id).value().powder_reference_c, -5.0, 1e-9);
+    const CartridgeForm shared =
+        LoadCartridgeForm(
+            db_, ImportShareJson(db_, ExportCartridgeJson(db_, id).value()).value().cartridge_id)
+            .value();
+    EXPECT_NEAR(shared.powder_reference_c, -5.0, 1e-9);
+}
+
 TEST(HandloadForm, EachProblemIsNamed) {
     EXPECT_TRUE(Validate(Handload()).empty());
     for (auto spoil :

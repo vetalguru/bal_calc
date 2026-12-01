@@ -527,6 +527,45 @@ class SolutionUiTest {
         waitUntil(timeoutMillis = 10_000) { hasText("Point-blank, 50 cm target") }
     }
 
+    /** Every condition that can be below zero takes a negative number typed in, and the shot is still solved. */
+    @Test
+    fun negativeConditions() = runDesktopComposeUiTest(412, 915) {
+        val app = startApp()
+        onNodeWithTag("navConditions").performClick()
+        waitUntil(timeoutMillis = 10_000) { exists("temperature") }
+        type("temperature", "-8")
+        waitUntil(timeoutMillis = 10_000) { app.condition("temperatureC") == -8.0 }
+        type("altitude", "-28") // the Caspian shore
+        waitUntil(timeoutMillis = 10_000) { app.condition("altitudeM") == -28.0 }
+
+        onNodeWithText("Powder temperature = air temperature").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 10_000) { hasText("Powder temperature") }
+        typeInto("Powder temperature", "-12")
+        waitUntil(timeoutMillis = 10_000) { app.condition("powderC") == -12.0 }
+
+        onNodeWithTag("lookAngle").performScrollTo()
+        type("lookAngle", "-15")
+        waitUntil(timeoutMillis = 10_000) { app.condition("lookAngleDeg") == -15.0 }
+        onNodeWithTag("cantAngle").performScrollTo()
+        type("cantAngle", "-3")
+        waitUntil(timeoutMillis = 10_000) { app.condition("cantDeg") == -3.0 }
+
+        onNodeWithText("Account for Earth rotation").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 10_000) { exists("latitude") }
+        onNodeWithTag("latitude").performScrollTo()
+        type("latitude", "-34") // southern hemisphere
+        waitUntil(timeoutMillis = 10_000) { app.condition("latitudeDeg") == -34.0 }
+
+        onNodeWithTag("useDensityAltitude").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 10_000) { exists("densityAltitude") }
+        type("densityAltitude", "-600") // frost: denser air than the standard at sea level
+        waitUntil(timeoutMillis = 10_000) { app.condition("densityAltitudeM") == -600.0 }
+
+        onNodeWithTag("navSolution").performClick()
+        waitUntil(timeoutMillis = 10_000) { exists("elevation") }
+        assertTrue(shown("elevation").isNotBlank())
+    }
+
     /** Wind zones: the "up to" of the first, a zone removed, all of them off. */
     @Test
     fun windZonesRemovedAndOff() = runDesktopComposeUiTest(412, 915) {
