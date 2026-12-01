@@ -231,6 +231,15 @@ data class MvCalc(
     val mvMps: Double = 0.0,
 )
 
+/** The air of given conditions (airState): density, its share of the standard, density altitude, speed of sound. */
+@Serializable
+data class AirState(
+    val densityKgM3: Double = 0.0,
+    val densityPct: Double = 0.0,
+    val densityAltitudeM: Double = 0.0,
+    val speedOfSoundMps: Double = 0.0,
+)
+
 /** What the BC calculator found (bcCalculator). */
 @Serializable
 data class BcCalc(val ok: Boolean = false, val error: String = "", val bc: Double = 0.0, val table: String = "")

@@ -146,6 +146,29 @@ void Api::Impl::AddTruingHandlers(HandlerMap& h) {
                      {"mvNowMps", r.muzzle_velocity_now_mps},
                      {"mvMps", r.muzzle_velocity_mps}};
          }},
+        {"airState",
+         [](I&, const json& a) -> json {
+             // The air of the conditions given: density, density altitude
+             // and speed of sound (CIPM-2007 moist air).
+             const double t_c = Num(a, "temperatureC");
+             const double p_hpa = Num(a, "pressureHpa");
+             const double h_pct = Num(a, "humidityPct");
+             if (!(t_c > -80.0 && t_c < 80.0) || !(p_hpa > 300.0 && p_hpa < 1200.0) ||
+                 !(h_pct >= 0.0 && h_pct <= 100.0)) {
+                 throw Failure("Check the temperature, pressure and humidity.");
+             }
+             ballistics::Atmosphere air;
+             air.temperature_k = u::CToK(t_c);
+             air.pressure_pa = p_hpa * 100.0;
+             air.humidity = h_pct / 100.0;
+             const double rho =
+                 ballistics::AirDensity(air.temperature_k, air.pressure_pa, air.humidity);
+             return {{"densityKgM3", rho},
+                     {"densityPct", rho / ballistics::AirDensity(288.15, 101325.0, 0.0) * 100.0},
+                     {"densityAltitudeM", ballistics::DensityAltitude(air)},
+                     {"speedOfSoundMps",
+                      ballistics::SpeedOfSound(air.temperature_k, air.pressure_pa, air.humidity)}};
+         }},
         {"applyVelocityScale",
          [](I& s, const json& a) -> json {
              if (s.profile_id == 0) {

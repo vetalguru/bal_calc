@@ -41,7 +41,7 @@ class ToolsNav {
     internal var sizing by mutableStateOf(false)
 }
 
-internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph }
+internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph, Converter, Air }
 
 /**
  * The Tools tab: small calculations for the range and for getting ready,
@@ -57,6 +57,8 @@ fun ToolsScreen(model: AppModel, nav: ToolsNav, onSolve: () -> Unit) {
             SettingsScreen(model)
         }
         ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Converter -> ConverterTool(onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Air -> AirTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Velocity -> VelocityFromHitTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Chronograph -> ChronographTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Ranging -> RangingTool(model, nav.sizing, { nav.sizing = it }, onBack = { nav.page = ToolsPage.List }, onSolve = onSolve)
@@ -109,6 +111,14 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
             Section(stringResource(Res.string.scope), icon = Res.drawable.ic_scope) {
                 ToolRow(Res.drawable.ic_straighten, stringResource(Res.string.calc_sight_title), stringResource(Res.string.tool_sight_note), "toolSight") {
                     dialog = "sight"
+                }
+            }
+            Section(stringResource(Res.string.tools_air_units), icon = Res.drawable.ic_air) {
+                ToolRow(Res.drawable.ic_landscape, stringResource(Res.string.tool_air), stringResource(Res.string.tool_air_note), "toolAir") {
+                    nav.page = ToolsPage.Air
+                }
+                ToolRow(Res.drawable.ic_compare_arrows, stringResource(Res.string.tool_converter), stringResource(Res.string.tool_converter_note), "toolConverter") {
+                    nav.page = ToolsPage.Converter
                 }
             }
         }

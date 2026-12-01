@@ -1042,5 +1042,26 @@ TEST_F(BridgeApiFile, StorageErrorsAreReported) {
     EXPECT_FALSE(Fails("addSample").empty());
 }
 
+TEST_F(BridgeApi, AirStateOfTheStandardAndOfAHotDay) {
+    // ICAO sea level, dry: 1.225 kg/m3, density altitude 0, sound 340.3 m/s.
+    const json std_air =
+        Ok("airState", {{"temperatureC", 15.0}, {"pressureHpa", 1013.25}, {"humidityPct", 0.0}});
+    EXPECT_NEAR(std_air.at("densityKgM3").get<double>(), 1.225, 0.001);
+    EXPECT_NEAR(std_air.at("densityPct").get<double>(), 100.0, 1e-9);
+    EXPECT_NEAR(std_air.at("densityAltitudeM").get<double>(), 0.0, 5.0);
+    EXPECT_NEAR(std_air.at("speedOfSoundMps").get<double>(), 340.3, 0.5);
+
+    // Hot, humid and high: thinner air, the density altitude well up.
+    const json hot =
+        Ok("airState", {{"temperatureC", 35.0}, {"pressureHpa", 900.0}, {"humidityPct", 80.0}});
+    EXPECT_LT(hot.at("densityKgM3").get<double>(), 1.0);
+    EXPECT_GT(hot.at("densityAltitudeM").get<double>(), 2000.0);
+    EXPECT_GT(hot.at("speedOfSoundMps").get<double>(), 350.0);
+
+    EXPECT_EQ(
+        Fails("airState", {{"temperatureC", 15.0}, {"pressureHpa", 50.0}, {"humidityPct", 0.0}}),
+        "Check the temperature, pressure and humidity.");
+}
+
 }  // namespace
 }  // namespace ballistics::bridge
