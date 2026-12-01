@@ -732,7 +732,7 @@ class SolutionUiTest {
         val app = startApp()
         setRange(600)
         val mrad = elevation()
-        onNodeWithTag("navSettings").performClick()
+        openSettings()
         waitUntil(timeoutMillis = 10_000) { exists("correctionStyle") }
         onNodeWithTag("correctionStyle").performClick()
         onAllNodesWithText("Signs: + −").onLast().performClick()

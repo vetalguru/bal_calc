@@ -383,7 +383,7 @@ class FlowTest {
         val db = startWithSample()
         setRange(600)
         for ((label, name) in listOf("Dark" to "dark", "Night (red)" to "night", "Light" to "light")) {
-            onNodeWithTag("navSettings").performClick()
+            openSettings()
             waitUntil(timeoutMillis = 10_000) { exists("theme") }
             onNodeWithTag("theme").performClick()
             onAllNodesWithText(label).onLast().performClick()
@@ -392,7 +392,7 @@ class FlowTest {
             waitUntil(timeoutMillis = 10_000) { exists("elevation") }
             shot("theme-$name")
         }
-        onNodeWithTag("navSettings").performClick()
+        openSettings()
         onNodeWithTag("keepScreenOn").performClick()
         waitUntil(timeoutMillis = 10_000) { testApi!!.let { api -> kotlinx.coroutines.runBlocking { api.call("state") } }.toString().contains("\"keepScreenOn\":true") }
         db.delete()
@@ -406,7 +406,7 @@ class FlowTest {
         assertTrue(shown("elevationSecond").contains("MOA") && shown("elevationSecond").contains("cm"))
         val exact = shown("elevation")
 
-        onNodeWithTag("navSettings").performClick()
+        openSettings()
         waitUntil(timeoutMillis = 10_000) { exists("correctionStyle") }
         onNodeWithTag("correctionStyle").performClick()
         onAllNodesWithText("Arrows: ↑ ←").onLast().performClick()
@@ -1059,7 +1059,7 @@ class FlowTest {
 
         // MOA: the same correction, ×3.4377.
         val mrad = elevation()
-        onNodeWithTag("navSettings").performClick()
+        openSettings()
         onNodeWithTag("unit:moa").performClick()
         onNodeWithTag("navSolution").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("elevation") && kotlin.math.abs(elevation() - mrad * 3.4377) < 0.02 }
@@ -1096,7 +1096,7 @@ class FlowTest {
     }
 
     private fun ComposeUiTest.chooseLanguage(name: String) {
-        onNodeWithTag("navSettings").performClick()
+        openSettings()
         waitUntil(timeoutMillis = 10_000) { exists("language") }
         onNodeWithTag("language").performClick()
         onAllNodesWithText(name).onLast().performClick()

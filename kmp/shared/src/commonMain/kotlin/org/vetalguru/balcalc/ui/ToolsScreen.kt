@@ -1,0 +1,140 @@
+package org.vetalguru.balcalc.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
+import org.vetalguru.balcalc.AppModel
+import org.vetalguru.balcalc.BackHandler
+import org.vetalguru.balcalc.res.Res
+import org.vetalguru.balcalc.res.*
+
+/** The open page of the Tools tab, so Back can close it first. */
+class ToolsNav {
+    internal var page by mutableStateOf(ToolsPage.List)
+}
+
+internal enum class ToolsPage { List, Settings, Group }
+
+/**
+ * The Tools tab: small calculations for the range and for getting ready,
+ * by kind; the settings behind the gear in its header.
+ */
+@Composable
+fun ToolsScreen(model: AppModel, nav: ToolsNav) {
+    BackHandler(nav.page != ToolsPage.List) { nav.page = ToolsPage.List }
+    when (nav.page) {
+        ToolsPage.List -> ToolList(model, nav)
+        ToolsPage.Settings -> Column(Modifier.fillMaxSize()) {
+            ToolsHeader(stringResource(Res.string.nav_settings), onBack = { nav.page = ToolsPage.List })
+            SettingsScreen(model)
+        }
+        ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+    }
+}
+
+@Composable
+private fun ToolList(model: AppModel, nav: ToolsNav) {
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val c = model.state.conditions
+    Column(Modifier.fillMaxSize()) {
+        ToolsHeader(stringResource(Res.string.nav_tools)) {
+            IconButton(onClick = { nav.page = ToolsPage.Settings }, modifier = Modifier.testTag("toolsSettings")) {
+                Icon(vectorResource(Res.drawable.ic_settings), stringResource(Res.string.nav_settings))
+            }
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Section(stringResource(Res.string.tools_at_range), icon = Res.drawable.ic_my_location) {
+                ToolRow(Res.drawable.ic_image, stringResource(Res.string.group_title), stringResource(Res.string.tool_group_note), "toolGroup") {
+                    nav.page = ToolsPage.Group
+                }
+                ToolRow(Res.drawable.ic_timer, stringResource(Res.string.target_speed), stringResource(Res.string.tool_stopwatch_note), "toolStopwatch") {
+                    dialog = "stopwatch"
+                }
+            }
+            Section(stringResource(Res.string.tools_bullet), icon = Res.drawable.ic_bullet) {
+                ToolRow(Res.drawable.ic_calculate, stringResource(Res.string.bc_calc), stringResource(Res.string.tool_bc_note), "toolBc") {
+                    dialog = "bc"
+                }
+            }
+            Section(stringResource(Res.string.scope), icon = Res.drawable.ic_scope) {
+                ToolRow(Res.drawable.ic_straighten, stringResource(Res.string.calc_sight_title), stringResource(Res.string.tool_sight_note), "toolSight") {
+                    dialog = "sight"
+                }
+            }
+        }
+    }
+    when (dialog) {
+        "bc" -> BcCalculatorDialog(model) { dialog = null }
+        "stopwatch" -> StopwatchDialog(c.targetRangeM, onDismiss = { dialog = null }) { mps ->
+            dialog = null
+            model.updateConditions { it.copy(targetSpeedMps = mps) }
+        }
+        "sight" -> SightHeightCalculator(0.0, onUse = { cm ->
+            dialog = null
+            // Into the current rifle, as from its mount.
+            val rifle = model.state.currentRifleId
+            if (rifle > 0) model.act { model.armory.saveRifle(model.armory.rifleForm(rifle).copy(sightHeightCm = cm)) }
+        }, onDismiss = { dialog = null })
+    }
+}
+
+/** A page's title row: Back when it has one, the title, its actions at the end. */
+@Composable
+private fun ToolsHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("toolsBack")) {
+                Icon(vectorResource(Res.drawable.ic_arrow_back), stringResource(Res.string.back))
+            }
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** A tool in the list: its icon, name and what it does; a tap opens it. */
+@Composable
+private fun ToolRow(icon: DrawableResource, title: String, note: String, tag: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(vectorResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(vectorResource(Res.drawable.ic_chevron_right), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

@@ -70,7 +70,7 @@ private val pages = listOf(
     Page(Res.string.nav_table, Res.string.nav_table_short, Res.drawable.ic_table_chart, "navTable"),
     Page(Res.string.nav_conditions, Res.string.nav_conditions_short, Res.drawable.ic_air, "navConditions"),
     Page(Res.string.nav_armory, Res.string.nav_armory_short, Res.drawable.ic_inventory_2, "navArmory"),
-    Page(Res.string.nav_settings, Res.string.nav_settings_short, Res.drawable.ic_settings, "navSettings"),
+    Page(Res.string.nav_tools, Res.string.nav_tools_short, Res.drawable.ic_calculate, "navTools"),
 )
 
 /**
@@ -96,6 +96,7 @@ fun BalCalcApp(
     var page by rememberSaveable { mutableIntStateOf(0) }
     var greeted by rememberSaveable { mutableStateOf(!greeting) } // once per start, not per rotation
     val armory = remember { ArmoryNav() }
+    val tools = remember { org.vetalguru.balcalc.ui.ToolsNav() }
     AppLanguage(model.state.language.ifEmpty { null }) {
     BalCalcTheme(model.state.prefs.theme, systemDark = dark) {
         KeepScreenOn(model.state.prefs.keepScreenOn)
@@ -158,7 +159,7 @@ fun BalCalcApp(
                             1 -> TableScreen(model, onRangeChosen = { page = 0 })
                             2 -> ConditionsScreen(model)
                             3 -> ArmoryScreen(model, armory, onChosen = { page = 0 })
-                            else -> org.vetalguru.balcalc.ui.SettingsScreen(model)
+                            else -> org.vetalguru.balcalc.ui.ToolsScreen(model, tools)
                         }
                     }
                 }

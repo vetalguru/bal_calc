@@ -336,7 +336,7 @@ internal fun MountFields(f: RifleForm, set: (RifleForm) -> Unit, wide: Boolean) 
 }
 
 @Composable
-private fun SightHeightCalculator(tubeMm: Double, onUse: (Double) -> Unit, onDismiss: () -> Unit) {
+internal fun SightHeightCalculator(tubeMm: Double, onUse: (Double) -> Unit, onDismiss: () -> Unit) {
     val mm = stringResource(Res.string.unit_mm)
     var bolt by remember { mutableDoubleStateOf(0.0) }
     var topToTop by remember { mutableDoubleStateOf(0.0) }
