@@ -12,6 +12,7 @@ import org.vetalguru.balcalc.core.ApiException
 import org.vetalguru.balcalc.core.BcCalc
 import org.vetalguru.balcalc.core.DsfPointIn
 import org.vetalguru.balcalc.core.DsfResult
+import org.vetalguru.balcalc.core.MvCalc
 import org.vetalguru.balcalc.core.Shot
 import org.vetalguru.balcalc.core.TruingResult
 import org.vetalguru.balcalc.core.WezResult
@@ -134,6 +135,25 @@ class TruingModel internal constructor(private val app: AppModel) {
             put("vFarMps", vFar)
             put("distanceM", distanceM)
         })
+
+    /** The muzzle velocity with which [elevation] (current unit) hits at [rangeM], the pair otherwise as it is. */
+    suspend fun mvFromHit(rangeM: Double, elevation: Double): MvCalc =
+        api.get("mvFromHit", buildJsonObject {
+            put("rangeM", rangeM)
+            put("elevation", elevation)
+        })
+
+    /** The pair's velocity scale (a velocity-only truing); the core's error or null. */
+    suspend fun applyVelocityScale(scale: Double): String? = app.detached {
+        try {
+            api.call("applyVelocityScale", buildJsonObject { put("velocityScale", scale) })
+            revision++
+            app.recompute()
+            null
+        } catch (e: ApiException) {
+            e.message
+        }
+    }
 
     suspend fun bcFromHit(table: String, rangeM: Double, elevation: Double): BcCalc =
         api.get("bcCalculator", buildJsonObject {

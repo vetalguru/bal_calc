@@ -59,6 +59,9 @@ private val coreMessages: Map<String, StringResource> = mapOf(
     "Check the rings, the scope tube and the objective." to Res.string.core_45,
     "A muzzle device's shift must be within 10 MRAD (34 MOA)." to Res.string.core_46,
     "Check the handload: charge, lengths and velocity spread." to Res.string.core_47,
+    "The bullet does not reach this range." to Res.string.core_48,
+    "No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction." to Res.string.core_49,
+    "Check the velocity scale." to Res.string.core_50,
 )
 
 /** A message from the core in the app's language (unknown ones as they are). */

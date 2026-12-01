@@ -252,6 +252,30 @@ TEST_F(Truing, BcFromAHitIsTheBcThatMadeIt) {
     }
 }
 
+TEST_F(Truing, MuzzleVelocityFromAHitIsTheVelocityThatMadeIt) {
+    const SessionConditions air = Air(5.0);
+    storage::LoadedProfile real = storage::LoadProfile(db_, profile_).value();
+    for (double true_scale : {0.95, 1.0, 1.04}) {
+        for (double range : {500.0, 900.0}) {
+            real.profile.velocity_scale = true_scale;
+            const auto sol = storage::Solve(real, ToConditions(air), range + 1.0).value();
+            const double hit = sol.trajectory.AtSlantRange(range).value().hold_elevation_rad;
+            const VelocityResult r =
+                MvFromHit(storage::LoadProfile(db_, profile_).value(), range, hit, air);
+            ASSERT_TRUE(r.ok) << r.error;
+            EXPECT_NEAR(r.velocity_scale, true_scale, 1e-4) << true_scale << " at " << range;
+            EXPECT_NEAR(r.muzzle_velocity_mps, sol.shot.muzzle_velocity_mps, 0.1);
+            EXPECT_NEAR(r.muzzle_velocity_now_mps * true_scale, r.muzzle_velocity_mps, 0.1);
+        }
+    }
+
+    // Out of reach or no range: said so.
+    const storage::LoadedProfile p = storage::LoadProfile(db_, profile_).value();
+    EXPECT_EQ(MvFromHit(p, 0.0, 0.01, air).error, "Enter a target range.");
+    EXPECT_EQ(MvFromHit(p, 600.0, 0.5, air).error,
+              "No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction.");
+}
+
 TEST_F(Truing, BcCalculatorChecksItsInput) {
     const SessionConditions air = Air(15.0);
     EXPECT_EQ(BcFromChronograph("G9", 800, 700, 100, air).error, "Unknown drag table.");

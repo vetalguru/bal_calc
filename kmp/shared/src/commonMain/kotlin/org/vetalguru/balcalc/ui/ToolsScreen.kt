@@ -41,7 +41,7 @@ class ToolsNav {
     internal var sizing by mutableStateOf(false)
 }
 
-internal enum class ToolsPage { List, Settings, Group, Ranging }
+internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph }
 
 /**
  * The Tools tab: small calculations for the range and for getting ready,
@@ -57,6 +57,8 @@ fun ToolsScreen(model: AppModel, nav: ToolsNav, onSolve: () -> Unit) {
             SettingsScreen(model)
         }
         ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Velocity -> VelocityFromHitTool(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Chronograph -> ChronographTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Ranging -> RangingTool(model, nav.sizing, { nav.sizing = it }, onBack = { nav.page = ToolsPage.List }, onSolve = onSolve)
     }
 }
@@ -94,6 +96,12 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
                 }
             }
             Section(stringResource(Res.string.tools_bullet), icon = Res.drawable.ic_bullet) {
+                ToolRow(Res.drawable.ic_speed, stringResource(Res.string.tool_velocity), stringResource(Res.string.tool_velocity_note), "toolVelocity") {
+                    nav.page = ToolsPage.Velocity
+                }
+                ToolRow(Res.drawable.ic_scatter_plot, stringResource(Res.string.tool_chrono), stringResource(Res.string.tool_chrono_note), "toolChrono") {
+                    nav.page = ToolsPage.Chronograph
+                }
                 ToolRow(Res.drawable.ic_calculate, stringResource(Res.string.bc_calc), stringResource(Res.string.tool_bc_note), "toolBc") {
                     dialog = "bc"
                 }
