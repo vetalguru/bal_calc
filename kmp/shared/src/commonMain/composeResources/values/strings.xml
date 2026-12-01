@@ -23,6 +23,30 @@
     <string name="tool_stopwatch_note">A stopwatch over a known width; into the conditions</string>
     <string name="tool_bc_note">From two chronograph readings</string>
     <string name="tool_sight_note">From a caliper; into the current rifle</string>
+    <string name="tools_range">Range</string>
+    <string name="tool_ranging">Range from the reticle</string>
+    <string name="tool_ranging_note">A thing of known size, how much of the reticle it takes</string>
+    <string name="tool_sizing">Size from the reticle</string>
+    <string name="tool_sizing_note">The range known: how big the thing is</string>
+    <string name="ranging_mode_range">Range</string>
+    <string name="ranging_mode_size">Size</string>
+    <string name="ranging_target">Target</string>
+    <string name="ranging_person">Person</string>
+    <string name="ranging_chest">Torso</string>
+    <string name="ranging_head">Head</string>
+    <string name="ranging_a4">A4</string>
+    <string name="ranging_ipsc">IPSC</string>
+    <string name="ranging_size">Target size</string>
+    <string name="ranging_distance">Range</string>
+    <string name="ranging_in_reticle">In the reticle</string>
+    <string name="ranging_reads">It takes</string>
+    <string name="ranging_magnification">Magnification</string>
+    <string name="ranging_sfp_hint">A second-plane reticle is true at one magnification; at another its marks are larger or smaller. Set the one you read at.</string>
+    <string name="ranging_sfp_note">Second-plane reticle: a mark is %1$s times its value at this magnification</string>
+    <string name="ranging_range_result">Range</string>
+    <string name="ranging_size_result">Size</string>
+    <string name="ranging_to_solution">To the solution</string>
+    <string name="unit_yd">yd</string>
 
     <!-- Units -->
     <string name="unit_mrad">MRAD</string>

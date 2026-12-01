@@ -37,16 +37,18 @@ import org.vetalguru.balcalc.res.*
 /** The open page of the Tools tab, so Back can close it first. */
 class ToolsNav {
     internal var page by mutableStateOf(ToolsPage.List)
+    /** The reticle tool's mode: the size from the range instead of the range from the size. */
+    internal var sizing by mutableStateOf(false)
 }
 
-internal enum class ToolsPage { List, Settings, Group }
+internal enum class ToolsPage { List, Settings, Group, Ranging }
 
 /**
  * The Tools tab: small calculations for the range and for getting ready,
  * by kind; the settings behind the gear in its header.
  */
 @Composable
-fun ToolsScreen(model: AppModel, nav: ToolsNav) {
+fun ToolsScreen(model: AppModel, nav: ToolsNav, onSolve: () -> Unit) {
     BackHandler(nav.page != ToolsPage.List) { nav.page = ToolsPage.List }
     when (nav.page) {
         ToolsPage.List -> ToolList(model, nav)
@@ -55,6 +57,7 @@ fun ToolsScreen(model: AppModel, nav: ToolsNav) {
             SettingsScreen(model)
         }
         ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Ranging -> RangingTool(model, nav.sizing, { nav.sizing = it }, onBack = { nav.page = ToolsPage.List }, onSolve = onSolve)
     }
 }
 
@@ -72,6 +75,16 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Section(stringResource(Res.string.tools_range), icon = Res.drawable.ic_straighten) {
+                ToolRow(Res.drawable.ic_straighten, stringResource(Res.string.tool_ranging), stringResource(Res.string.tool_ranging_note), "toolRanging") {
+                    nav.sizing = false
+                    nav.page = ToolsPage.Ranging
+                }
+                ToolRow(Res.drawable.ic_adjust, stringResource(Res.string.tool_sizing), stringResource(Res.string.tool_sizing_note), "toolSizing") {
+                    nav.sizing = true
+                    nav.page = ToolsPage.Ranging
+                }
+            }
             Section(stringResource(Res.string.tools_at_range), icon = Res.drawable.ic_my_location) {
                 ToolRow(Res.drawable.ic_image, stringResource(Res.string.group_title), stringResource(Res.string.tool_group_note), "toolGroup") {
                     nav.page = ToolsPage.Group
@@ -109,7 +122,7 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
 
 /** A page's title row: Back when it has one, the title, its actions at the end. */
 @Composable
-private fun ToolsHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+internal fun ToolsHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack, modifier = Modifier.testTag("toolsBack")) {
