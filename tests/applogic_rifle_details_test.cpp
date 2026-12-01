@@ -415,6 +415,52 @@ TEST_F(RifleDetails, OldShareFilesSuppressorIsTheMuzzleDevice) {
     EXPECT_FALSE(g.zeroed_with_device);
 }
 
+TEST_F(RifleDetails, ACheckedClickCountsInTheClicks) {
+    RifleForm f = Described();
+    f.elevation_travel = 0.0;
+    f.windage_travel = 0.0;
+    const Id rifle = SaveRifleForm(db_, f).value();
+    const Id pair = EnsureProfile(db_, rifle, SaveCartridgeForm(db_, Cartridge()).value()).value();
+    SessionConditions s;
+    s.target_range_m = 600.0;
+    s.winds = {{4.0, 90.0, 0.0}};
+    auto solve = [&] {
+        return Summarize(storage::LoadProfile(db_, pair).value(), s, AngleUnit::kMrad);
+    };
+    const SolutionSummary as_said = solve();
+    ASSERT_TRUE(as_said.ok) << as_said.error;
+
+    // The elevation turret turns 5 % more than it says, the windage 2 % less:
+    // the same angles take fewer and more clicks.
+    f.rifle_id = rifle;
+    f.elevation_click_scale = 1.05;
+    f.windage_click_scale = 0.98;
+    ASSERT_TRUE(SaveRifleForm(db_, f).ok());
+    const SolutionSummary checked = solve();
+    EXPECT_NEAR(checked.elevation, as_said.elevation, 1e-9);  // the angle is the same
+    // Whole clicks: within one of the exact count, and fewer and more.
+    EXPECT_NEAR(checked.elevation_clicks, as_said.elevation_clicks / 1.05, 1.0);
+    EXPECT_NEAR(checked.windage_clicks, as_said.windage_clicks / 0.98, 1.0);
+    EXPECT_LT(std::fabs(checked.elevation_clicks), std::fabs(as_said.elevation_clicks));
+    EXPECT_GT(std::fabs(checked.windage_clicks), std::fabs(as_said.windage_clicks));
+
+    // The form keeps what was checked, the nominal click as it says; so does a share file.
+    const RifleForm g = LoadRifleForm(db_, rifle).value();
+    EXPECT_DOUBLE_EQ(g.elevation_click_scale, 1.05);
+    EXPECT_DOUBLE_EQ(g.windage_click_scale, 0.98);
+    EXPECT_DOUBLE_EQ(g.click_value, f.click_value);
+    const RifleForm shared =
+        LoadRifleForm(db_,
+                      ImportShareJson(db_, ExportRifleJson(db_, rifle).value()).value().rifle_id)
+            .value();
+    EXPECT_DOUBLE_EQ(shared.elevation_click_scale, 1.05);
+    EXPECT_DOUBLE_EQ(shared.windage_click_scale, 0.98);
+
+    RifleForm bad = f;
+    bad.elevation_click_scale = 1.3;
+    EXPECT_EQ(Validate(bad), "A checked click must be within 20 % of what it says.");
+}
+
 TEST(RifleDetailsReach, HalfTheTravelPlusTheRail) {
     RifleRecord rifle;
     ScopeRecord scope;

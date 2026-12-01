@@ -320,6 +320,14 @@ ALTER TABLE rifle DROP COLUMN suppressor_poi_units;
 ALTER TABLE rifle DROP COLUMN suppressor_on;
 ALTER TABLE rifle DROP COLUMN zeroed_with_suppressor;
 )sql"},
+        // v8: each turret's click as checked on a tall target: what a click
+        // turns over what it says (1 = as it says).
+        {8, R"sql(
+ALTER TABLE scope ADD COLUMN elevation_click_scale REAL NOT NULL DEFAULT 1
+    CHECK (elevation_click_scale > 0);
+ALTER TABLE scope ADD COLUMN windage_click_scale REAL NOT NULL DEFAULT 1
+    CHECK (windage_click_scale > 0);
+)sql"},
     };
     return migrations;
 }

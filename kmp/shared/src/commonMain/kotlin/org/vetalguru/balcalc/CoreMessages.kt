@@ -66,6 +66,7 @@ private val coreMessages: Map<String, StringResource> = mapOf(
     "Enter the time from the shot to the sound of the hit." to Res.string.core_52,
     "Too short for a hit 10 m away or more." to Res.string.core_53,
     "Longer than the bullet flies." to Res.string.core_54,
+    "A checked click must be within 20 % of what it says." to Res.string.core_55,
 )
 
 /** A message from the core in the app's language (unknown ones as they are). */

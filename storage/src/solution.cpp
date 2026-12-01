@@ -66,6 +66,10 @@ Result<LoadedProfile> LoadProfile(Database& db, Id profile_id) {
             return r.error();
         }
         p.scope = std::move(r).value();
+        // What a click really turns, as checked: every click count the
+        // solution gives is in these (the forms keep the nominal values).
+        p.scope->click_vertical_rad *= p.scope->elevation_click_scale;
+        p.scope->click_horizontal_rad *= p.scope->windage_click_scale;
     }
     {
         auto r = Require<CartridgeRecord>(db, p.profile.cartridge_id, "cartridge");

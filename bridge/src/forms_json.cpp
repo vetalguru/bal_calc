@@ -59,6 +59,8 @@ json ToJson(const al::RifleForm& f) {
             {"clickValueHorizontal", f.click_value_horizontal},
             {"elevationTravel", f.elevation_travel},
             {"windageTravel", f.windage_travel},
+            {"elevationClickScale", f.elevation_click_scale},
+            {"windageClickScale", f.windage_click_scale},
             {"scopeMaker", f.scope_maker},
             {"scopeModel", f.scope_model},
             {"tubeDiameterMm", f.tube_diameter_mm},
@@ -104,6 +106,8 @@ al::RifleForm RifleFrom(const json& m) {
     f.click_value_horizontal = Num(m, "clickValueHorizontal");
     f.elevation_travel = Num(m, "elevationTravel");
     f.windage_travel = Num(m, "windageTravel");
+    f.elevation_click_scale = Num(m, "elevationClickScale", 1.0);
+    f.windage_click_scale = Num(m, "windageClickScale", 1.0);
     f.scope_maker = Str(m, "scopeMaker");
     f.scope_model = Str(m, "scopeModel");
     f.tube_diameter_mm = Num(m, "tubeDiameterMm");

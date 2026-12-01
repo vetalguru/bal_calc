@@ -242,6 +242,10 @@ std::string Validate(const RifleForm& f) {
         ClickToRad(f.click_units, f.windage_travel) > kMaxTravelRad) {
         return "Turret travel must be between 0 and 100 MRAD (340 MOA).";
     }
+    if (!(f.elevation_click_scale >= 0.8 && f.elevation_click_scale <= 1.2) ||
+        !(f.windage_click_scale >= 0.8 && f.windage_click_scale <= 1.2)) {
+        return "A checked click must be within 20 % of what it says.";
+    }
     if (!(f.ring_height_mm >= 0.0 && f.ring_height_mm <= 100.0) ||
         !(f.tube_diameter_mm >= 0.0 && f.tube_diameter_mm <= 50.0) ||
         !(f.objective_mm >= 0.0 && f.objective_mm <= 100.0)) {
@@ -313,6 +317,8 @@ Result<RifleForm> LoadRifleForm(Database& db, Id rifle_id) {
         }
         f.elevation_travel = Rounded(RadToClick(f.click_units, s.elevation_travel_rad));
         f.windage_travel = Rounded(RadToClick(f.click_units, s.windage_travel_rad));
+        f.elevation_click_scale = s.elevation_click_scale;
+        f.windage_click_scale = s.windage_click_scale;
         f.scope_maker = s.maker;
         f.scope_model = s.model;
         f.tube_diameter_mm = s.tube_diameter_m * 1000.0;
@@ -365,6 +371,8 @@ Result<Id> SaveRifleForm(Database& db, const RifleForm& f) {
                                  : s.click_vertical_rad;
     s.elevation_travel_rad = ClickToRad(f.click_units, f.elevation_travel);
     s.windage_travel_rad = ClickToRad(f.click_units, f.windage_travel);
+    s.elevation_click_scale = f.elevation_click_scale;
+    s.windage_click_scale = f.windage_click_scale;
     s.maker = f.scope_maker;
     s.model = f.scope_model;
     s.tube_diameter_m = f.tube_diameter_mm / 1000.0;

@@ -72,6 +72,10 @@ struct RifleForm {
     // Each turret's full travel, in the click units (0 = not stated).
     double elevation_travel = 0.0;
     double windage_travel = 0.0;
+    // Each turret's click as checked on a tall target: what it turns over
+    // what it says (1 = as it says, 0.8..1.2).
+    double elevation_click_scale = 1.0;
+    double windage_click_scale = 1.0;
     std::string scope_maker;
     std::string scope_model;
     double tube_diameter_mm = 0.0;

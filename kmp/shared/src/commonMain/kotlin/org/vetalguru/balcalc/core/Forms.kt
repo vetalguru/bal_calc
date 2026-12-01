@@ -40,6 +40,9 @@ data class RifleForm(
     /** Each turret's full travel, in the click units (0 = not stated). */
     val elevationTravel: Double = 0.0,
     val windageTravel: Double = 0.0,
+    /** Each turret's click as checked on a tall target: what it turns over what it says (1 = as it says). */
+    val elevationClickScale: Double = 1.0,
+    val windageClickScale: Double = 1.0,
     val scopeMaker: String = "",
     val scopeModel: String = "",
     val tubeDiameterMm: Double = 0.0,
