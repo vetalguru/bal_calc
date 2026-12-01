@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import org.vetalguru.balcalc.core.AirState
 import org.vetalguru.balcalc.core.Api
 import org.vetalguru.balcalc.core.ApiException
 import org.vetalguru.balcalc.core.BcCalc
@@ -141,6 +142,14 @@ class TruingModel internal constructor(private val app: AppModel) {
         api.get("mvFromHit", buildJsonObject {
             put("rangeM", rangeM)
             put("elevation", elevation)
+        })
+
+    /** The air of these conditions (station pressure), as the core computes it. */
+    suspend fun airState(temperatureC: Double, pressureHpa: Double, humidityPct: Double): AirState =
+        api.get("airState", buildJsonObject {
+            put("temperatureC", temperatureC)
+            put("pressureHpa", pressureHpa)
+            put("humidityPct", humidityPct)
         })
 
     /** The pair's velocity scale (a velocity-only truing); the core's error or null. */
