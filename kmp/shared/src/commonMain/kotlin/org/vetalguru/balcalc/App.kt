@@ -159,7 +159,7 @@ fun BalCalcApp(
                             1 -> TableScreen(model, onRangeChosen = { page = 0 })
                             2 -> ConditionsScreen(model)
                             3 -> ArmoryScreen(model, armory, onChosen = { page = 0 })
-                            else -> org.vetalguru.balcalc.ui.ToolsScreen(model, tools)
+                            else -> org.vetalguru.balcalc.ui.ToolsScreen(model, tools, onSolve = { page = 0 })
                         }
                     }
                 }
