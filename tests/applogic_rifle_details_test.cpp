@@ -265,6 +265,25 @@ INSERT INTO rifle (id, name, caliber, twist_m, sight_height_m, scope_id)
     std::filesystem::remove(path);
 }
 
+TEST_F(RifleDetails, ZeroedInFrostRoundTrips) {
+    RifleForm f = Described();
+    f.zero_temperature_c = -8.0;
+    f.zero_powder_c = -12.0;
+    f.zero_altitude_m = -28.0;
+    const Id id = SaveRifleForm(db_, f).value();
+    const RifleForm g = LoadRifleForm(db_, id).value();
+    EXPECT_NEAR(g.zero_temperature_c, -8.0, 1e-9);
+    EXPECT_NEAR(g.zero_powder_c, -12.0, 1e-9);
+    EXPECT_NEAR(g.zero_altitude_m, -28.0, 1e-9);
+
+    const RifleForm shared =
+        LoadRifleForm(db_, ImportShareJson(db_, ExportRifleJson(db_, id).value()).value().rifle_id)
+            .value();
+    EXPECT_NEAR(shared.zero_temperature_c, -8.0, 1e-9);
+    EXPECT_NEAR(shared.zero_powder_c, -12.0, 1e-9);
+    EXPECT_NEAR(shared.zero_altitude_m, -28.0, 1e-9);
+}
+
 TEST_F(RifleDetails, MuzzleDeviceShiftRoundTripsAndIsChecked) {
     RifleForm f = Described();
     f.muzzle_device = "brake";

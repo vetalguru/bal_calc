@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.vetalguru.balcalc.SignedNumberInput
 import org.vetalguru.balcalc.fixed
 import org.jetbrains.compose.resources.stringResource
 import org.vetalguru.balcalc.res.Res
@@ -122,40 +123,44 @@ fun NumberField(
         onCommitted?.invoke()
     }
     val focus = LocalFocusManager.current
-    OutlinedTextField(
-        value = text,
-        onValueChange = { t -> if (t.all { it.isDigit() || it == '.' || it == ',' || it == '-' }) text = t },
-        label = { Text(label, maxLines = 1) },
-        // The unit (a picker when it can change), then the ⓘ: in the suffix, not the
-        // 48 dp icon slot, so a narrow field keeps room for the number.
-        suffix = if (unit.isEmpty() && hint == null) null else ({
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                when {
-                    unit.isEmpty() -> {}
-                    unitMenu == null -> Text(unit)
-                    else -> UnitPicker(unit, unitMenu, tag)
-                }
-                if (hint != null) {
-                    Hint(hint, Modifier.padding(start = 4.dp).testTag("${tag}Info"), hintPicture) {
-                        Icon(
-                            vectorResource(Res.drawable.ic_info), stringResource(Res.string.more_info),
-                            Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary,
-                        )
+    // A field that takes a negative number needs a minus key on a phone's keypad.
+    val field = @Composable {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { t -> if (t.all { it.isDigit() || it == '.' || it == ',' || it == '-' }) text = t },
+            label = { Text(label, maxLines = 1) },
+            // The unit (a picker when it can change), then the ⓘ: in the suffix, not the
+            // 48 dp icon slot, so a narrow field keeps room for the number.
+            suffix = if (unit.isEmpty() && hint == null) null else ({
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        unit.isEmpty() -> {}
+                        unitMenu == null -> Text(unit)
+                        else -> UnitPicker(unit, unitMenu, tag)
+                    }
+                    if (hint != null) {
+                        Hint(hint, Modifier.padding(start = 4.dp).testTag("${tag}Info"), hintPicture) {
+                            Icon(
+                                vectorResource(Res.drawable.ic_info), stringResource(Res.string.more_info),
+                                Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
-            }
-        }),
-        trailingIcon = onSpin?.let { spin -> { SpinButtons(tag, spin) } },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        modifier = modifier
-            .onFocusChanged {
-                if (focused && !it.isFocused) commit()
-                focused = it.isFocused
-            }
-            .let { m -> if (tag != null) m.testTag(tag) else m },
-    )
+            }),
+            trailingIcon = onSpin?.let { spin -> { SpinButtons(tag, spin) } },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            modifier = modifier
+                .onFocusChanged {
+                    if (focused && !it.isFocused) commit()
+                    focused = it.isFocused
+                }
+                .let { m -> if (tag != null) m.testTag(tag) else m },
+        )
+    }
+    if (from < 0) SignedNumberInput(field) else field()
 }
 
 /**
