@@ -162,10 +162,16 @@ class CartridgeWizardUiTest {
         onNodeWithTag("newFactoryCartridge").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("search") }
         onNodeWithTag("search").performTextReplacement("GP11")
-        waitUntil(timeoutMillis = 10_000) { count("factory:") >= 1 }
-        onAllNodes(androidx.compose.ui.test.SemanticsMatcher("factory") {
+        val factoryRows = androidx.compose.ui.test.SemanticsMatcher("factory") {
             it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("factory:") == true
-        }).onFirst().performClick()
+        }
+        // The rows of this search, not those of the empty one before it still on screen.
+        waitUntil(timeoutMillis = 10_000) {
+            announce()
+            onAllNodes(factoryRows).fetchSemanticsNodes().firstOrNull()?.config
+                ?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { "GP11" in it.text } == true
+        }
+        onAllNodes(factoryRows).onFirst().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("cartridgeDiagram") && exists("cartridgeName") }
         assertTrue(shown("cartridgeName").contains("GP11"))
         onNodeWithTag("part:Velocity").performScrollTo().performClick()
