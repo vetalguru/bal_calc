@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,7 +64,7 @@ class ToolsTabUiTest {
     fun groupOpensAndComesBack() = runDesktopComposeUiTest(412, 915) {
         startApp()
         openTools()
-        onNodeWithTag("toolGroup").performClick()
+        onNodeWithTag("toolGroup").performScrollTo().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("groupPhoto") }
         onNodeWithText("Back").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("toolGroup") }
@@ -74,12 +75,12 @@ class ToolsTabUiTest {
     fun bcAndStopwatchOpen() = runDesktopComposeUiTest(412, 915) {
         startApp()
         openTools()
-        onNodeWithTag("toolBc").performClick()
+        onNodeWithTag("toolBc").performScrollTo().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("bcCalculate") }
         onNodeWithText("Cancel").performClick()
         waitUntil(timeoutMillis = 10_000) { !exists("bcCalculate") }
 
-        onNodeWithTag("toolStopwatch").performClick()
+        onNodeWithTag("toolStopwatch").performScrollTo().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("stopwatchToggle") }
         onNodeWithText("Cancel").performClick()
         waitUntil(timeoutMillis = 10_000) { !exists("stopwatchToggle") }
@@ -90,7 +91,7 @@ class ToolsTabUiTest {
     fun sightHeightIntoTheCurrentRifle() = runDesktopComposeUiTest(412, 915) {
         val app = startApp()
         openTools()
-        onNodeWithTag("toolSight").performClick()
+        onNodeWithTag("toolSight").performScrollTo().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("calcBolt") }
         type("calcBolt", "18")
         type("calcTopToTop", "48")

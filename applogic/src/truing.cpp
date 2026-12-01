@@ -1,4 +1,5 @@
 #include <ballistics/applogic/truing.h>
+#include <ballistics/atmosphere.h>
 #include <ballistics/bc.h>
 #include <ballistics/storage/repository.h>
 #include <ballistics/storage/solution.h>
@@ -714,6 +715,60 @@ VelocityResult MvFromHit(const storage::LoadedProfile& profile, double range_m,
     r.velocity_scale = base * k;
     r.muzzle_velocity_now_mps = now->second;
     r.muzzle_velocity_mps = fit ? fit->second : 0.0;
+    return r;
+}
+
+SoundRangeResult RangeFromHitSound(const storage::LoadedProfile& profile, double delay_s,
+                                   const SessionConditions& s) {
+    constexpr double kNearM = 10.0;
+    constexpr double kFarM = 3000.0;
+    SoundRangeResult r;
+    if (!(delay_s > 0.0)) {
+        r.error = "Enter the time from the shot to the sound of the hit.";
+        return r;
+    }
+    const storage::ConditionsRecord c = ToConditions(s);
+    const double sound_mps =
+        SpeedOfSound(c.atmosphere.temperature_k, c.atmosphere.pressure_pa, c.atmosphere.humidity);
+    auto sol = storage::Solve(profile, c, kFarM + 1.0);
+    if (!sol) {
+        r.error = sol.error().message;
+        return r;
+    }
+    const Trajectory& traj = sol.value().trajectory;
+    // Shot to sound heard, for a target at `range_m`; none past the flight.
+    auto total = [&](double range_m) -> std::optional<double> {
+        const auto pt = traj.AtSlantRange(range_m);
+        if (!pt) {
+            return std::nullopt;
+        }
+        return pt->time_s + range_m / sound_mps;
+    };
+    double lo = kNearM;
+    double hi = kFarM;
+    while (!total(hi) && hi - lo > 1.0) {  // where the flight ends
+        hi = (lo + hi) / 2;
+    }
+    const auto near = total(lo);
+    const auto far = total(hi);
+    if (!near || delay_s < *near) {
+        r.error = "Too short for a hit 10 m away or more.";
+        return r;
+    }
+    if (!far || delay_s > *far) {
+        r.error = "Longer than the bullet flies.";
+        return r;
+    }
+    for (int i = 0; i < 60; ++i) {  // the total grows with the range
+        const double mid = (lo + hi) / 2;
+        (total(mid).value_or(delay_s + 1.0) < delay_s ? lo : hi) = mid;
+    }
+    const auto pt = traj.AtSlantRange(lo);
+    r.ok = pt.has_value();
+    r.range_m = lo;
+    r.flight_s = pt ? pt->time_s : 0.0;
+    r.sound_s = lo / sound_mps;
+    r.metres_per_tenth = pt ? 0.1 / (1.0 / pt->speed_mps + 1.0 / sound_mps) : 0.0;
     return r;
 }
 

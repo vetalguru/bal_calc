@@ -146,6 +146,17 @@ void Api::Impl::AddTruingHandlers(HandlerMap& h) {
                      {"mvNowMps", r.muzzle_velocity_now_mps},
                      {"mvMps", r.muzzle_velocity_mps}};
          }},
+        {"rangeFromSound",
+         [](I& s, const json& a) -> json {
+             if (s.profile_id == 0) {
+                 throw Failure("Choose a rifle and a cartridge.");
+             }
+             const al::SoundRangeResult r = al::RangeFromHitSound(
+                 Must(bs::LoadProfile(s.db, s.profile_id)), Num(a, "delayS"), s.Session());
+             return {{"ok", r.ok},          {"error", r.error},
+                     {"rangeM", r.range_m}, {"flightS", r.flight_s},
+                     {"soundS", r.sound_s}, {"metresPerTenth", r.metres_per_tenth}};
+         }},
         {"airState",
          [](I&, const json& a) -> json {
              // The air of the conditions given: density, density altitude

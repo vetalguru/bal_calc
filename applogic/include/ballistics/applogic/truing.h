@@ -129,6 +129,21 @@ struct VelocityResult {
 VelocityResult MvFromHit(const storage::LoadedProfile& profile, double range_m,
                          double elevation_rad, const SessionConditions& s);
 
+// Range by the sound of a hit: `delay_s` from the shot to hearing the hit
+// is the bullet's time of flight to the target plus the sound's way back
+// at the speed of sound in the session's air. `metres_per_tenth` is how far
+// 0.1 s of timing error moves the range there.
+struct SoundRangeResult {
+    bool ok = false;
+    std::string error;
+    double range_m = 0.0;
+    double flight_s = 0.0;  // the bullet's part
+    double sound_s = 0.0;   // the sound's part
+    double metres_per_tenth = 0.0;
+};
+SoundRangeResult RangeFromHitSound(const storage::LoadedProfile& profile, double delay_s,
+                                   const SessionConditions& s);
+
 }  // namespace ballistics::applogic
 
 #endif  // BALLISTICS_APPLOGIC_TRUING_H

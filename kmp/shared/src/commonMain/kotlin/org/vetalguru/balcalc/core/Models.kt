@@ -231,6 +231,17 @@ data class MvCalc(
     val mvMps: Double = 0.0,
 )
 
+/** The range by the sound of a hit (rangeFromSound): its parts and how far 0.1 s of timing moves it. */
+@Serializable
+data class SoundRange(
+    val ok: Boolean = false,
+    val error: String = "",
+    val rangeM: Double = 0.0,
+    val flightS: Double = 0.0,
+    val soundS: Double = 0.0,
+    val metresPerTenth: Double = 0.0,
+)
+
 /** The air of given conditions (airState): density, its share of the standard, density altitude, speed of sound. */
 @Serializable
 data class AirState(

@@ -88,6 +88,17 @@
     <string name="unit_psi">psi</string>
     <string name="unit_f">°F</string>
     <string name="unit_k">K</string>
+    <string name="tool_sound">Дальность по звуку попадания</string>
+    <string name="tool_sound_note">Секундомер от выстрела до звона стали</string>
+    <string name="sound_timing">Замер</string>
+    <string name="sound_how">Нажмите в момент выстрела и ещё раз, когда услышите попадание. Полёт пули и путь звука обратно дают дальность; замерьте несколько раз.</string>
+    <string name="sound_shot">Выстрел!</string>
+    <string name="sound_hit">Попадание!</string>
+    <string name="sound_delay">От выстрела до звука</string>
+    <string name="sound_add">Добавить замер</string>
+    <string name="sound_mean">Среднее из %1$d замеров: %2$s %3$s</string>
+    <string name="sound_parts">Пуля %1$s %3$s + звук %2$s %3$s</string>
+    <string name="sound_error">±%1$s %2$s на каждые 0,1 %3$s замера</string>
     <string name="unit_fps">фут/с</string>
     <string name="unit_yd">ярд</string>
     <string name="unit_mrad">MRAD</string>
@@ -705,6 +716,9 @@
     <string name="core_49">Ни одна начальная скорость от 2/3 до 1,5 скорости патрона не даёт такую поправку.</string>
     <string name="core_50">Проверьте поправку скорости.</string>
     <string name="core_51">Проверьте температуру, давление и влажность.</string>
+    <string name="core_52">Введите время от выстрела до звука попадания.</string>
+    <string name="core_53">Слишком мало для попадания на 10 м и дальше.</string>
+    <string name="core_54">Дольше, чем летит пуля.</string>
     <string name="core_41">Проверьте цену клика по горизонтали.</string>
     <string name="core_42">Проверьте нарезы и дульное устройство.</string>
     <string name="core_43">Наклон планки должен быть от 0 до 60 MOA (17,5 MRAD).</string>
