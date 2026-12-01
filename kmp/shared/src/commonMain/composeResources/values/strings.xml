@@ -600,6 +600,8 @@
     <string name="muzzle_brake">Muzzle brake</string>
     <string name="muzzle_compensator">Compensator</string>
     <string name="muzzle_flash_hider">Flash hider</string>
+    <string name="muzzle_suppressor">Suppressor</string>
+    <string name="muzzle_device_name">Name, e.g. Ase Utra SL7</string>
     <string name="click_horizontal">Click, horizontal</string>
     <string name="click_horizontal_hint">Only if it differs from the vertical click. 0 = the same.</string>
     <string name="elevation_travel">Elevation travel</string>
@@ -637,13 +639,8 @@
     <string name="zeroed_with_device">Zeroed with the device on</string>
     <string name="muzzle_shift_now">Now the solution shifts by %1$s.</string>
     <string name="muzzle_shift_none">Now as at the zero: no shift.</string>
-    <string name="core_46">A muzzle device's or suppressor's shift must be within 10 MRAD (34 MOA).</string>
+    <string name="core_46">A muzzle device's shift must be within 10 MRAD (34 MOA).</string>
     <string name="muzzle_device_off">Taken off</string>
-    <string name="suppressor_section">Suppressor</string>
-    <string name="has_suppressor">The rifle has a suppressor</string>
-    <string name="suppressor_name">Suppressor, e.g. Ase Utra SL7</string>
-    <string name="zeroed_with_suppressor">Zeroed with the suppressor on</string>
-    <string name="wizard_suppressor_note">A suppressor usually moves the point of impact. Shoot a group with it and one without at the zero distance: the difference is its shift.</string>
     <string name="custom_cartridge">Custom cartridge</string>
     <string name="load_section">Handload</string>
     <string name="powder_name">Powder</string>

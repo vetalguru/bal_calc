@@ -392,8 +392,9 @@ Result<Id> ReadRifle(Database& db, const json& jr, const json& zero, std::option
     r.rifling_grooves = std::max(0, jr.value("rifling_grooves", 0));
     r.rifling_type =
         Known(jr.value("rifling_type", ""), {"conventional", "polygonal", "5r", "other"});
-    r.muzzle_device =
-        Known(jr.value("muzzle_device", ""), {"none", "brake", "compensator", "flash_hider"});
+    r.muzzle_device = Known(jr.value("muzzle_device", ""),
+                            {"none", "brake", "compensator", "flash_hider", "suppressor"});
+    r.muzzle_device_name = jr.value("muzzle_device_name", "");
     r.rail_slope_rad = std::max(0.0, jr.value("rail_slope_rad", 0.0));
     r.rail_slope_units = jr.value("rail_slope_units", "moa") == "mrad" ? "mrad" : "moa";
     r.ring_height_m = std::max(0.0, jr.value("ring_height_m", 0.0));
@@ -402,13 +403,17 @@ Result<Id> ReadRifle(Database& db, const json& jr, const json& zero, std::option
     r.muzzle_poi_units = jr.value("muzzle_poi_units", "moa") == "mrad" ? "mrad" : "moa";
     r.muzzle_device_on = jr.value("muzzle_device_on", true);
     r.zeroed_with_device = jr.value("zeroed_with_device", false);
-    r.has_suppressor = jr.value("has_suppressor", false);
-    r.suppressor_name = jr.value("suppressor_name", "");
-    r.suppressor_poi_up_rad = std::clamp(jr.value("suppressor_poi_up_rad", 0.0), -0.01, 0.01);
-    r.suppressor_poi_right_rad = std::clamp(jr.value("suppressor_poi_right_rad", 0.0), -0.01, 0.01);
-    r.suppressor_poi_units = jr.value("suppressor_poi_units", "moa") == "mrad" ? "mrad" : "moa";
-    r.suppressor_on = jr.value("suppressor_on", true);
-    r.zeroed_with_suppressor = jr.value("zeroed_with_suppressor", false);
+    // A 1.0.4 file's suppressor, its own part then, is the muzzle device now
+    // (as the v7 migration does it).
+    if (jr.value("has_suppressor", false)) {
+        r.muzzle_device = "suppressor";
+        r.muzzle_device_name = jr.value("suppressor_name", "");
+        r.muzzle_poi_up_rad = std::clamp(jr.value("suppressor_poi_up_rad", 0.0), -0.01, 0.01);
+        r.muzzle_poi_right_rad = std::clamp(jr.value("suppressor_poi_right_rad", 0.0), -0.01, 0.01);
+        r.muzzle_poi_units = jr.value("suppressor_poi_units", "moa") == "mrad" ? "mrad" : "moa";
+        r.muzzle_device_on = jr.value("suppressor_on", true);
+        r.zeroed_with_device = jr.value("zeroed_with_suppressor", false);
+    }
     r.scope_id = scope_id;
     r.zero_range_m = zero.at("zero_range_m").get<double>();
     r.zero_atmosphere = AtmosphereFrom(zero.at("zero_atmosphere"));
@@ -503,6 +508,7 @@ Result<std::string> ExportRifleJson(Database& db, Id rifle_id) {
                     {"rifling_grooves", rr.rifling_grooves},
                     {"rifling_type", rr.rifling_type},
                     {"muzzle_device", rr.muzzle_device},
+                    {"muzzle_device_name", rr.muzzle_device_name},
                     {"rail_slope_rad", rr.rail_slope_rad},
                     {"rail_slope_units", rr.rail_slope_units},
                     {"ring_height_m", rr.ring_height_m},
@@ -510,14 +516,7 @@ Result<std::string> ExportRifleJson(Database& db, Id rifle_id) {
                     {"muzzle_poi_right_rad", rr.muzzle_poi_right_rad},
                     {"muzzle_poi_units", rr.muzzle_poi_units},
                     {"muzzle_device_on", rr.muzzle_device_on},
-                    {"zeroed_with_device", rr.zeroed_with_device},
-                    {"has_suppressor", rr.has_suppressor},
-                    {"suppressor_name", rr.suppressor_name},
-                    {"suppressor_poi_up_rad", rr.suppressor_poi_up_rad},
-                    {"suppressor_poi_right_rad", rr.suppressor_poi_right_rad},
-                    {"suppressor_poi_units", rr.suppressor_poi_units},
-                    {"suppressor_on", rr.suppressor_on},
-                    {"zeroed_with_suppressor", rr.zeroed_with_suppressor}};
+                    {"zeroed_with_device", rr.zeroed_with_device}};
     doc["scope"] = nullptr;
     if (rr.scope_id) {
         auto scope = ScopeJson(db, *rr.scope_id);

@@ -71,7 +71,7 @@ internal fun RifleForm.reachUp(): Double? =
 internal val RifleForm.hasMuzzleDevice get() = muzzleDevice.isNotEmpty() && muzzleDevice != "none"
 
 /**
- * Where a muzzle device or a suppressor moves the point of impact (up and
+ * Where a muzzle device (a suppressor too) moves the point of impact (up and
  * right positive, in [units]), whether it is [on] now and was on [atZero].
  */
 internal data class DeviceShift(val up: Double, val right: Double, val units: String, val on: Boolean, val atZero: Boolean) {
@@ -93,18 +93,8 @@ internal val RifleForm.muzzleShift
 internal fun RifleForm.withMuzzleShift(d: DeviceShift) =
     copy(muzzlePoiUp = d.up, muzzlePoiRight = d.right, muzzlePoiUnits = d.units, muzzleDeviceOn = d.on, zeroedWithDevice = d.atZero)
 
-internal val RifleForm.suppressorShift
-    get() = DeviceShift(suppressorPoiUp, suppressorPoiRight, suppressorPoiUnits, suppressorOn, zeroedWithSuppressor)
-
-internal fun RifleForm.withSuppressorShift(d: DeviceShift) = copy(
-    suppressorPoiUp = d.up, suppressorPoiRight = d.right, suppressorPoiUnits = d.units, suppressorOn = d.on, zeroedWithSuppressor = d.atZero,
-)
-
 /** The muzzle device's shift the solution counts now (none without a device). */
 internal fun RifleForm.muzzleShiftNow(): Pair<Double, Double> = if (hasMuzzleDevice) muzzleShift.now() else 0.0 to 0.0
-
-/** The suppressor's shift the solution counts now (none without a suppressor). */
-internal fun RifleForm.suppressorShiftNow(): Pair<Double, Double> = if (hasSuppressor) suppressorShift.now() else 0.0 to 0.0
 
 /** "↓1.5 MOA →0.5" for a shift; "" for none. */
 internal fun shiftText(up: Double, right: Double, units: String): String = listOfNotNull(
@@ -164,6 +154,7 @@ internal fun muzzleOptions() = listOf(
     "brake" to stringResource(Res.string.muzzle_brake),
     "compensator" to stringResource(Res.string.muzzle_compensator),
     "flash_hider" to stringResource(Res.string.muzzle_flash_hider),
+    "suppressor" to stringResource(Res.string.muzzle_suppressor),
 )
 
 /** Name, maker, model, calibre and photo; a pick from the catalog fills them. */
@@ -206,6 +197,8 @@ internal fun BarrelFields(f: RifleForm, set: (RifleForm) -> Unit, wide: Boolean,
         { mod -> ChoiceField(stringResource(Res.string.muzzle_device), muzzleOptions(), f.muzzleDevice, { set(f.copy(muzzleDevice = it)) }, mod) },
     )
     if (f.hasMuzzleDevice) {
+        TextInput(stringResource(Res.string.muzzle_device_name), f.muzzleDeviceName, { set(f.copy(muzzleDeviceName = it)) },
+            tag = "muzzleDeviceName")
         ShiftFields(f.muzzleShift, { set(f.withMuzzleShift(it)) }, wide, "muzzle", stringResource(Res.string.zeroed_with_device))
     }
     SwitchRow(stringResource(Res.string.left_twist), f.twistLeft, { set(f.copy(twistLeft = it)) })
@@ -213,9 +206,9 @@ internal fun BarrelFields(f: RifleForm, set: (RifleForm) -> Unit, wide: Boolean,
 }
 
 /**
- * A muzzle device's or suppressor's shift: where it moves the point of
- * impact, whether it is on now and was at the zero, and what the solution
- * counts now. Tags start with [tag] ("muzzlePoiUp", "suppressorOn", ...).
+ * A muzzle device's shift: where it moves the point of impact, whether it is
+ * on now and was at the zero, and what the solution counts now. Tags start
+ * with [tag] ("muzzlePoiUp", "muzzleOn", ...).
  */
 @Composable
 private fun ShiftFields(d: DeviceShift, set: (DeviceShift) -> Unit, wide: Boolean, tag: String, atZeroLabel: String) {
@@ -244,15 +237,6 @@ private fun ShiftFields(d: DeviceShift, set: (DeviceShift) -> Unit, wide: Boolea
         color = if (shift.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         modifier = Modifier.testTag("${tag}ShiftNow"),
     )
-}
-
-/** The suppressor, if the rifle has one: its name and its shift. */
-@Composable
-internal fun SuppressorFields(f: RifleForm, set: (RifleForm) -> Unit, wide: Boolean) {
-    SwitchRow(stringResource(Res.string.has_suppressor), f.hasSuppressor, { set(f.copy(hasSuppressor = it)) }, Modifier.testTag("hasSuppressor"))
-    if (!f.hasSuppressor) return
-    TextInput(stringResource(Res.string.suppressor_name), f.suppressorName, { set(f.copy(suppressorName = it)) }, tag = "suppressorName")
-    ShiftFields(f.suppressorShift, { set(f.withSuppressorShift(it)) }, wide, "suppressor", stringResource(Res.string.zeroed_with_suppressor))
 }
 
 /** The scope: what it is, its clicks and turrets, magnification, reticle. */

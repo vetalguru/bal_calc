@@ -35,7 +35,6 @@ import org.vetalguru.balcalc.ui.WizardStep
 import org.vetalguru.balcalc.ui.convertAngle
 import org.vetalguru.balcalc.ui.muzzleShiftNow
 import org.vetalguru.balcalc.ui.shiftText
-import org.vetalguru.balcalc.ui.suppressorShiftNow
 import org.vetalguru.balcalc.ui.partAt
 import org.vetalguru.balcalc.ui.reachUp
 import org.vetalguru.balcalc.ui.sightHeightCm
@@ -78,7 +77,7 @@ class RifleMathTest {
         assertEquals(WizardStep.Mount, partAt(0.74f, 0.45f)) // the sight height
         assertEquals(WizardStep.Barrel, partAt(0.70f, 0.54f))
         assertEquals(WizardStep.Barrel, partAt(0.89f, 0.53f)) // the muzzle device
-        assertEquals(WizardStep.Suppressor, partAt(0.94f, 0.53f))
+        assertEquals(WizardStep.Barrel, partAt(0.94f, 0.53f)) // a suppressor, the longest device
         assertEquals(WizardStep.Rifle, partAt(0.10f, 0.60f)) // the stock
         assertEquals(WizardStep.Rifle, partAt(0.40f, 0.55f)) // the action
         assertEquals(WizardStep.Zero, partAt(0.95f, 0.365f)) // the target
@@ -93,11 +92,8 @@ class RifleMathTest {
         assertEquals(1.5 to -0.5, f.copy(zeroedWithDevice = true, muzzleDeviceOn = false).muzzleShiftNow())
         assertEquals(0.0 to 0.0, f.copy(muzzleDevice = "none").muzzleShiftNow())
         assertEquals(0.0 to 0.0, f.copy(muzzleDevice = "").muzzleShiftNow())
-        // The suppressor on its own.
-        val s = RifleForm(suppressorPoiUp = -1.0)
-        assertEquals(0.0 to 0.0, s.suppressorShiftNow()) // no suppressor
-        assertEquals(-1.0 to 0.0, s.copy(hasSuppressor = true).suppressorShiftNow())
-        assertEquals(1.0 to 0.0, s.copy(hasSuppressor = true, suppressorOn = false, zeroedWithSuppressor = true).suppressorShiftNow())
+        // A suppressor is a device like the others.
+        assertEquals(-1.0 to 0.0, RifleForm(muzzleDevice = "suppressor", muzzlePoiUp = -1.0).muzzleShiftNow())
         assertEquals("↓1.5 →0.5 MOA", shiftText(-1.5, 0.5, "MOA"))
         assertEquals("↑0.2 MRAD", shiftText(0.2, 0.0, "MRAD"))
         assertEquals("", shiftText(0.0, 0.0, "MOA"))
@@ -154,7 +150,7 @@ class RifleWizardUiTest {
     fun everyStepToTheSummaryAndSave() = runDesktopComposeUiTest(412, 915) {
         val app = startApp(sample = false)
         newRifleWizard()
-        assertTrue(shown("wizardStep").startsWith("Step 1 of 7"))
+        assertTrue(shown("wizardStep").startsWith("Step 1 of 6"))
         onNodeWithTag("wizardBack").assertIsNotEnabled() // nothing before the first step
 
         type("rifleName", "Long range")
@@ -164,21 +160,16 @@ class RifleWizardUiTest {
         shot("1-rifle")
 
         next("twist")
-        assertTrue(shown("wizardStep").startsWith("Step 2 of 7"))
+        assertTrue(shown("wizardStep").startsWith("Step 2 of 6"))
         type("barrel", "24")
         type("twist", "10")
         type("grooves", "4")
         choose("Rifling", "Polygonal")
-        choose("Muzzle device", "Muzzle brake")
-        waitUntil(timeoutMillis = 10_000) { exists("muzzlePoiUp") }
+        choose("Muzzle device", "Suppressor")
+        waitUntil(timeoutMillis = 10_000) { exists("muzzleDeviceName") }
+        type("muzzleDeviceName", "Ase Utra SL7")
+        type("muzzlePoiUp", "-1.5")
         shot("2-barrel")
-
-        next("hasSuppressor")
-        onNodeWithTag("hasSuppressor").performClick()
-        waitUntil(timeoutMillis = 10_000) { exists("suppressorName") }
-        type("suppressorName", "Ase Utra SL7")
-        type("suppressorPoiUp", "-1.5")
-        shot("3-suppressor")
 
         next("elevationTravel")
         type("scopeMaker", "Vortex")
@@ -212,11 +203,10 @@ class RifleWizardUiTest {
         type("zeroRange", "200")
         shot("6-zero")
         next("summaryChange:Barrel")
-        assertTrue(shown("wizardStep").startsWith("Step 7 of 7"))
+        assertTrue(shown("wizardStep").startsWith("Step 6 of 6"))
         assertTrue(hasText("Tikka T3x TAC A1"))
         assertTrue(hasText("Polygonal, 4"))
-        assertTrue(hasText("Muzzle brake"))
-        assertTrue(hasText("Ase Utra SL7"))
+        assertTrue(hasText("Suppressor · Ase Utra SL7"))
         assertTrue(hasText("Vortex Razor HD Gen III"))
         assertTrue(hasText("20 MOA"))
         assertTrue(hasText("1:10 in"))
@@ -226,7 +216,7 @@ class RifleWizardUiTest {
         onNodeWithTag("summaryChange:Barrel").performScrollTo().performClick()
         waitUntil(timeoutMillis = 10_000) { exists("twist") }
         assertEquals("24", shown("barrel"))
-        repeat(5) { onNodeWithTag("wizardNext").performClick() } // suppressor, scope, mount, zero, summary
+        repeat(4) { onNodeWithTag("wizardNext").performClick() } // scope, mount, zero, summary
         waitUntil(timeoutMillis = 10_000) { exists("summaryChange:Zero") }
 
         onNodeWithTag("wizardFinish").performClick()
@@ -237,10 +227,9 @@ class RifleWizardUiTest {
         assertEquals("T3x TAC A1", f.str("model"))
         assertEquals(4, f.getValue("riflingGrooves").jsonPrimitive.int)
         assertEquals("polygonal", f.str("riflingType"))
-        assertEquals("brake", f.str("muzzleDevice"))
-        assertEquals("true", f.str("hasSuppressor"))
-        assertEquals("Ase Utra SL7", f.str("suppressorName"))
-        assertEquals(-1.5, f.num("suppressorPoiUp"), 1e-9)
+        assertEquals("suppressor", f.str("muzzleDevice"))
+        assertEquals("Ase Utra SL7", f.str("muzzleDeviceName"))
+        assertEquals(-1.5, f.num("muzzlePoiUp"), 1e-9)
         assertEquals(24.0, f.num("barrelIn"), 1e-9)
         assertEquals(20.0, f.num("railSlope"), 1e-9)
         assertEquals("moa", f.str("railSlopeUnits"))
@@ -262,12 +251,11 @@ class RifleWizardUiTest {
         newRifleWizard()
         next("twist")
         type("twist", "8")
-        next("hasSuppressor")
         next("elevationTravel")
         onNodeWithTag("save").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("formError") }
         assertEquals("Enter a rifle name.", shown("formError"))
-        assertTrue(shown("wizardStep").startsWith("Step 1 of 7"))
+        assertTrue(shown("wizardStep").startsWith("Step 1 of 6"))
 
         next("twist")
         assertEquals("8", shown("twist")) // the draft kept
@@ -281,7 +269,7 @@ class RifleWizardUiTest {
         onNodeWithTag("new").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("rifleName") }
         assertEquals("", shown("rifleName"))
-        assertTrue(shown("wizardStep").startsWith("Step 1 of 7"))
+        assertTrue(shown("wizardStep").startsWith("Step 1 of 6"))
     }
 
     /** A tap on the drawing opens that part; the chips go there too; seen parts get their ✓. */
@@ -306,9 +294,9 @@ class RifleWizardUiTest {
             .first().contains("100 m"))
     }
 
-    /** A suppressor that hits 1.5 MOA low, its own part over a brake: the shift, whether it counts now, saved. */
+    /** A suppressor is picked like the other devices: one at a time, its name and shift, whether it counts now, saved. */
     @Test
-    fun suppressorShift() = runDesktopComposeUiTest(412, 915) {
+    fun suppressorIsAMuzzleDevice() = runDesktopComposeUiTest(412, 915) {
         val app = startApp(sample = false)
         newRifleWizard()
         type("rifleName", "Quiet")
@@ -316,35 +304,34 @@ class RifleWizardUiTest {
         assertFalse(exists("muzzlePoiUp")) // no device yet
         choose("Muzzle device", "Muzzle brake")
         waitUntil(timeoutMillis = 10_000) { exists("muzzlePoiUp") }
+        type("muzzlePoiUp", "0.5")
 
-        // The suppressor's part: a tap on its place on the drawing.
-        onNodeWithTag("rifleDiagram").performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.94f, height * 0.53f)) }
-        waitUntil(timeoutMillis = 10_000) { exists("hasSuppressor") }
-        assertTrue(shown("wizardStep").endsWith("Suppressor"))
-        assertFalse(exists("suppressorPoiUp"))
-        onNodeWithTag("hasSuppressor").performClick()
-        waitUntil(timeoutMillis = 10_000) { exists("suppressorPoiUp") }
-        type("suppressorPoiUp", "-1.5")
-        onNodeWithTag("suppressorShiftNow").performScrollTo()
-        assertEquals("Now the solution shifts by ↓1.5 MOA.", shown("suppressorShiftNow"))
-        assertTrue(onNodeWithTag("rifleDiagram").fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first().contains("↓1.5 MOA"))
-        shot("3b-suppressor-shift")
-        onNodeWithTag("suppressorAtZero").performScrollTo().performClick()
-        waitUntil(timeoutMillis = 10_000) { shown("suppressorShiftNow") == "Now as at the zero: no shift." }
-        onNodeWithTag("suppressorAtZero").performClick() // back: zeroed without it
+        // The suppressor instead of the brake, in the same list.
+        choose("Muzzle device", "Suppressor")
+        waitUntil(timeoutMillis = 10_000) { hasText("Suppressor") }
+        type("muzzleDeviceName", "Ase Utra SL7")
+        type("muzzlePoiUp", "-1.5")
+        onNodeWithTag("muzzleShiftNow").performScrollTo()
+        assertEquals("Now the solution shifts by ↓1.5 MOA.", shown("muzzleShiftNow"))
+        val described = { onNodeWithTag("rifleDiagram").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first() }
+        assertTrue(described().contains("↓1.5 MOA"))
+        assertTrue(described().contains("Ase Utra SL7"))
+        shot("3-suppressor")
+        onNodeWithTag("muzzleAtZero").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 10_000) { shown("muzzleShiftNow") == "Now as at the zero: no shift." }
+        onNodeWithTag("muzzleAtZero").performClick() // back: zeroed without it
 
         onNodeWithTag("save").performClick()
         waitUntil(timeoutMillis = 10_000) { exists("rifle:Quiet") }
         val id = app.rifles().first { it.str("name") == "Quiet" }.getValue("id").jsonPrimitive.long
         val f = app.rifleForm(id)
-        assertEquals("brake", f.str("muzzleDevice"))
-        assertEquals("true", f.str("hasSuppressor"))
-        assertEquals(-1.5, f.num("suppressorPoiUp"), 1e-9)
-        assertEquals("moa", f.str("suppressorPoiUnits"))
-        assertEquals("true", f.str("suppressorOn"))
-        assertEquals("false", f.str("zeroedWithSuppressor"))
-        assertEquals(0.0, f.num("muzzlePoiUp"), 1e-9) // the brake's own, untouched
+        assertEquals("suppressor", f.str("muzzleDevice"))
+        assertEquals("Ase Utra SL7", f.str("muzzleDeviceName"))
+        assertEquals(-1.5, f.num("muzzlePoiUp"), 1e-9)
+        assertEquals("moa", f.str("muzzlePoiUnits"))
+        assertEquals("true", f.str("muzzleDeviceOn"))
+        assertEquals("false", f.str("zeroedWithDevice"))
     }
 
     /** An existing rifle opens on the same drawing, every part done, with the new fields. */

@@ -168,6 +168,35 @@ INSERT INTO profile (id, name, rifle_id, cartridge_id, zero_range_m) VALUES (2, 
     EXPECT_EQ(LoadProfile(db, 2).value().cartridge.caliber, ".308 Win");
 }
 
+TEST(StorageMigration, ASuppressorBecomesTheMuzzleDevice) {
+    // v6 kept a suppressor as its own part, over a muzzle device: at v7 it is
+    // the device, with its name and shift; a rifle without one keeps its own.
+    const TempFile file("suppressor");
+    MakeDatabase(file.path(), 6, 6, R"sql(
+INSERT INTO rifle (id, name, muzzle_device, muzzle_poi_up_rad, has_suppressor, suppressor_name,
+                   suppressor_poi_up_rad, suppressor_poi_right_rad, suppressor_poi_units,
+                   suppressor_on, zeroed_with_suppressor)
+    VALUES (1, 'Quiet', 'brake', 0.0001, 1, 'Ase Utra SL7', -0.0004, 0.0002, 'mrad', 0, 1);
+INSERT INTO rifle (id, name, muzzle_device, muzzle_poi_up_rad, zeroed_with_device)
+    VALUES (2, 'Loud', 'brake', 0.0003, 1);
+)sql");
+    Database db;
+    ASSERT_TRUE(db.Open(file.path()).ok());
+    const RifleRecord quiet = *Repository<RifleRecord>(db).Get(1).value();
+    EXPECT_EQ(quiet.muzzle_device, "suppressor");
+    EXPECT_EQ(quiet.muzzle_device_name, "Ase Utra SL7");
+    EXPECT_DOUBLE_EQ(quiet.muzzle_poi_up_rad, -0.0004);
+    EXPECT_DOUBLE_EQ(quiet.muzzle_poi_right_rad, 0.0002);
+    EXPECT_EQ(quiet.muzzle_poi_units, "mrad");
+    EXPECT_FALSE(quiet.muzzle_device_on);
+    EXPECT_TRUE(quiet.zeroed_with_device);
+    const RifleRecord loud = *Repository<RifleRecord>(db).Get(2).value();
+    EXPECT_EQ(loud.muzzle_device, "brake");
+    EXPECT_TRUE(loud.muzzle_device_name.empty());
+    EXPECT_DOUBLE_EQ(loud.muzzle_poi_up_rad, 0.0003);
+    EXPECT_TRUE(loud.zeroed_with_device);
+}
+
 TEST(StorageMigration, AFailedMigrationLeavesTheDatabaseAsItWas) {
     // Two v2 profiles of the same rifle and cartridge break v3's one pair per
     // rifle and cartridge: Open fails, and the file stays a whole v2 database.
@@ -204,6 +233,7 @@ TEST(StorageMigration, ReleasedMigrationsStayAsTheyShipped) {
         0x7f5222bc3d12a1aaULL,  // v4
         0xfe6b003e39b6464dULL,  // v5
         0x74f24d6da514d810ULL,  // v6
+        0x968854099501e6adULL,  // v7
     };
     const auto& migrations = detail::Migrations();
     ASSERT_EQ(migrations.size(), std::size(shipped))

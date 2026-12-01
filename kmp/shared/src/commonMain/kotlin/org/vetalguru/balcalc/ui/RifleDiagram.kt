@@ -44,9 +44,9 @@ import org.vetalguru.balcalc.core.RifleForm
 import org.vetalguru.balcalc.res.Res
 import org.vetalguru.balcalc.res.*
 
-// A rifle drawn as a side view: stock and action, barrel and muzzle device,
-// the suppressor, rail and rings, the scope, and the line of sight to a
-// target at the zero.
+// A rifle drawn as a side view: stock and action, barrel and muzzle device
+// (a suppressor, long, is one), rail and rings, the scope, and the line of
+// sight to a target at the zero.
 // Each part is a step of the rifle's page: a tap on it opens its fields.
 // Coordinates are fractions of the drawing's width (x) and height (y).
 
@@ -56,8 +56,7 @@ internal fun partAt(x: Float, y: Float): WizardStep? = when {
     x in 0.27f..0.53f && y in 0.40f..0.485f -> WizardStep.Mount
     x in 0.65f..0.84f && y in 0.30f..0.47f -> WizardStep.Mount // the sight height
     x in 0.17f..0.65f && y < 0.43f -> WizardStep.Scope
-    x >= 0.895f && y in 0.48f..0.80f -> WizardStep.Suppressor
-    x in 0.52f..0.895f && y in 0.45f..0.80f -> WizardStep.Barrel
+    x >= 0.52f && y in 0.45f..0.80f -> WizardStep.Barrel
     x < 0.53f && y >= 0.45f -> WizardStep.Rifle
     else -> null
 }
@@ -111,15 +110,11 @@ internal fun RifleDiagram(
         shiftText(up, right, stringResource(if (f.muzzlePoiUnits == "mrad") Res.string.unit_mrad else Res.string.unit_moa))
             .let { if (it.isEmpty()) "" else " · $it" }
     }
-    val suppressorText = if (!f.hasSuppressor) "" else listOf(
-        f.suppressorName.ifBlank { stringResource(Res.string.suppressor_section) },
-        f.suppressorShiftNow().let { (up, right) ->
-            shiftText(up, right, stringResource(if (f.suppressorPoiUnits == "mrad") Res.string.unit_mrad else Res.string.unit_moa))
-        },
-    ).filter { it.isNotEmpty() }.joinToString(" · ")
+    val deviceType = muzzleOptions().firstOrNull { it.first == f.muzzleDevice }?.second.orEmpty()
+    val deviceText = if (!f.hasMuzzleDevice) "" else f.muzzleDeviceName.ifBlank { deviceType }
     val mountText = "↕ ${formatNumber(f.sightHeightCm, 2)} $cm" + if (f.railSlope > 0) " · ∠${formatNumber(f.railSlope, 1)} $rail" else ""
     val zeroText = "${formatNumber(f.zeroRangeM, 0)} $m"
-    val description = listOf(rifleText, barrelText, suppressorText, scopeText, mountText, zeroText).filter { it.isNotEmpty() }.joinToString("; ")
+    val description = listOf(rifleText, barrelText, deviceText, scopeText, mountText, zeroText).filter { it.isNotEmpty() }.joinToString("; ")
 
     Canvas(
         modifier
@@ -152,20 +147,17 @@ internal fun RifleDiagram(
         // The barrel, thinner to the muzzle, and its muzzle device.
         val barrel = color(WizardStep.Barrel)
         drawPath(poly(0.53f to 0.505f, 0.86f to 0.515f, 0.86f to 0.555f, 0.53f to 0.575f), barrel)
-        // A device taken off (or a suppressor not stated): its outline, dashed.
+        // A device taken off: its outline, dashed. A suppressor is long and wide.
         fun dashed(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) =
             drawRoundRect(c, p(x0, y0), Size((x1 - x0) * w, (y1 - y0) * h), CornerRadius(0.006f * w),
                 style = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 3f))))
+        val suppressor = f.muzzleDevice == "suppressor"
+        val (x1, y0, y1) = if (suppressor) Triple(0.985f, 0.48f, 0.59f) else Triple(0.90f, 0.495f, 0.575f)
         when {
             !f.hasMuzzleDevice -> drawRect(barrel, p(0.86f, 0.505f), Size(0.02f * w, 0.06f * h), style = Stroke(1.5f))
-            f.muzzleDeviceOn -> box(0.86f, 0.495f, 0.90f, 0.575f, barrel, 0.004f)
-            else -> dashed(0.86f, 0.495f, 0.90f, 0.575f, barrel)
+            f.muzzleDeviceOn -> box(0.86f, y0, x1, y1, barrel, if (suppressor) 0.008f else 0.004f)
+            else -> dashed(0.86f, y0, x1, y1, barrel)
         }
-
-        // The suppressor, beyond the muzzle device.
-        val suppressor = color(WizardStep.Suppressor)
-        if (f.hasSuppressor && f.suppressorOn) box(0.90f, 0.48f, 0.985f, 0.59f, suppressor, 0.008f)
-        else dashed(0.90f, 0.48f, 0.985f, 0.59f, if (f.hasSuppressor) suppressor else faint)
 
         // The rail (tilted by its slope, if any) and the rings.
         val mount = color(WizardStep.Mount)
@@ -202,7 +194,7 @@ internal fun RifleDiagram(
         label(scopeText, 0.41f, 0.04f, ink(WizardStep.Scope), center = true)
         label(mountText, 0.765f, 0.38f, ink(WizardStep.Mount))
         label(barrelText, 0.70f, 0.62f, ink(WizardStep.Barrel), center = true)
-        if (suppressorText.isNotEmpty()) label(suppressorText, 0.94f, 0.73f, ink(WizardStep.Suppressor), center = true)
+        if (deviceText.isNotEmpty()) label(deviceText, 0.92f, 0.73f, ink(WizardStep.Barrel), center = true)
         label(rifleText, 0.02f, 0.86f, ink(WizardStep.Rifle))
         label(zeroText, 0.95f, 0.07f, ink(WizardStep.Zero), center = true)
     }

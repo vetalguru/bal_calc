@@ -775,39 +775,21 @@ TEST(StorageDatabaseErrors, MigrationBlockedByReaderCanBeRetried) {
     {
         Database db;
         ASSERT_TRUE(db.Open(file.path()).ok());
-        // Back to the previous version: undo the last migration (the rifle
-        // and scope description).
-        std::string undo;
-        for (const char* c : {"maker",
-                              "model",
-                              "rifling_grooves",
-                              "rifling_type",
-                              "muzzle_device",
-                              "rail_slope_rad",
-                              "rail_slope_units",
-                              "ring_height_m",
-                              "muzzle_poi_up_rad",
-                              "muzzle_poi_right_rad",
-                              "muzzle_poi_units",
-                              "muzzle_device_on",
-                              "zeroed_with_device",
-                              "has_suppressor",
-                              "suppressor_name",
-                              "suppressor_poi_up_rad",
-                              "suppressor_poi_right_rad",
-                              "suppressor_poi_units",
-                              "suppressor_on",
-                              "zeroed_with_suppressor"}) {
-            undo += std::string("ALTER TABLE rifle DROP COLUMN ") + c + ";";
-        }
-        for (const char* c : {"powder", "charge_kg", "primer", "brass", "coal_m", "cbto_m",
-                              "velocity_sd_mps", "velocity_es_mps"}) {
-            undo += std::string("ALTER TABLE cartridge DROP COLUMN ") + c + ";";
-        }
-        for (const char* c : {"maker", "model", "tube_diameter_m", "objective_m",
-                              "elevation_travel_rad", "windage_travel_rad"}) {
-            undo += std::string("ALTER TABLE scope DROP COLUMN ") + c + ";";
-        }
+        // Back to the previous version: undo the last migration (the
+        // suppressor as a muzzle device, and the device's name).
+        const std::string undo = R"sql(
+ALTER TABLE rifle DROP COLUMN muzzle_device_name;
+ALTER TABLE rifle DROP COLUMN muzzle_device;
+ALTER TABLE rifle ADD COLUMN muzzle_device TEXT NOT NULL DEFAULT ''
+    CHECK (muzzle_device IN ('', 'none', 'brake', 'compensator', 'flash_hider'));
+ALTER TABLE rifle ADD COLUMN has_suppressor INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE rifle ADD COLUMN suppressor_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE rifle ADD COLUMN suppressor_poi_up_rad REAL NOT NULL DEFAULT 0;
+ALTER TABLE rifle ADD COLUMN suppressor_poi_right_rad REAL NOT NULL DEFAULT 0;
+ALTER TABLE rifle ADD COLUMN suppressor_poi_units TEXT NOT NULL DEFAULT 'moa';
+ALTER TABLE rifle ADD COLUMN suppressor_on INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE rifle ADD COLUMN zeroed_with_suppressor INTEGER NOT NULL DEFAULT 0;
+)sql";
         ASSERT_TRUE(db.connection()
                         .Execute(undo + "PRAGMA user_version = " +
                                  std::to_string(Database::LatestSchemaVersion() - 1))
@@ -829,7 +811,6 @@ TEST(StorageDatabaseErrors, MigrationBlockedByReaderCanBeRetried) {
     ASSERT_TRUE(db.Open(file.path()).ok());
     EXPECT_EQ(db.SchemaVersion().value(), Database::LatestSchemaVersion());
     EXPECT_TRUE(Repository<RifleRecord>(db).List().ok());  // the new columns are back
-    EXPECT_TRUE(Repository<ScopeRecord>(db).List().ok());
 }
 
 // --- Solution ----------------------------------------------------------------

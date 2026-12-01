@@ -57,7 +57,7 @@ private val coreMessages: Map<String, StringResource> = mapOf(
     "Rail slope must be between 0 and 60 MOA (17.5 MRAD)." to Res.string.core_43,
     "Turret travel must be between 0 and 100 MRAD (340 MOA)." to Res.string.core_44,
     "Check the rings, the scope tube and the objective." to Res.string.core_45,
-    "A muzzle device's or suppressor's shift must be within 10 MRAD (34 MOA)." to Res.string.core_46,
+    "A muzzle device's shift must be within 10 MRAD (34 MOA)." to Res.string.core_46,
     "Check the handload: charge, lengths and velocity spread." to Res.string.core_47,
 )
 

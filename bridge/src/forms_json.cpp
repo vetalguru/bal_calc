@@ -45,18 +45,12 @@ json ToJson(const al::RifleForm& f) {
             {"riflingGrooves", f.rifling_grooves},
             {"riflingType", f.rifling_type},
             {"muzzleDevice", f.muzzle_device},
+            {"muzzleDeviceName", f.muzzle_device_name},
             {"muzzlePoiUp", f.muzzle_poi_up},
             {"muzzlePoiRight", f.muzzle_poi_right},
             {"muzzlePoiUnits", f.muzzle_poi_units},
             {"muzzleDeviceOn", f.muzzle_device_on},
             {"zeroedWithDevice", f.zeroed_with_device},
-            {"hasSuppressor", f.has_suppressor},
-            {"suppressorName", f.suppressor_name},
-            {"suppressorPoiUp", f.suppressor_poi_up},
-            {"suppressorPoiRight", f.suppressor_poi_right},
-            {"suppressorPoiUnits", f.suppressor_poi_units},
-            {"suppressorOn", f.suppressor_on},
-            {"zeroedWithSuppressor", f.zeroed_with_suppressor},
             {"railSlope", f.rail_slope},
             {"railSlopeUnits", f.rail_slope_units},
             {"ringHeightMm", f.ring_height_mm},
@@ -96,18 +90,12 @@ al::RifleForm RifleFrom(const json& m) {
     f.rifling_grooves = static_cast<int>(Num(m, "riflingGrooves"));
     f.rifling_type = Str(m, "riflingType");
     f.muzzle_device = Str(m, "muzzleDevice");
+    f.muzzle_device_name = Str(m, "muzzleDeviceName");
     f.muzzle_poi_up = Num(m, "muzzlePoiUp");
     f.muzzle_poi_right = Num(m, "muzzlePoiRight");
     f.muzzle_poi_units = Str(m, "muzzlePoiUnits", f.muzzle_poi_units);
     f.muzzle_device_on = Bool(m, "muzzleDeviceOn", true);
     f.zeroed_with_device = Bool(m, "zeroedWithDevice");
-    f.has_suppressor = Bool(m, "hasSuppressor");
-    f.suppressor_name = Str(m, "suppressorName");
-    f.suppressor_poi_up = Num(m, "suppressorPoiUp");
-    f.suppressor_poi_right = Num(m, "suppressorPoiRight");
-    f.suppressor_poi_units = Str(m, "suppressorPoiUnits", f.suppressor_poi_units);
-    f.suppressor_on = Bool(m, "suppressorOn", true);
-    f.zeroed_with_suppressor = Bool(m, "zeroedWithSuppressor");
     f.rail_slope = Num(m, "railSlope");
     f.rail_slope_units = Str(m, "railSlopeUnits", f.rail_slope_units);
     f.ring_height_mm = Num(m, "ringHeightMm");

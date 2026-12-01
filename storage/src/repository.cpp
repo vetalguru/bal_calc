@@ -370,6 +370,7 @@ const Table<RifleRecord>& TableOf() {
          Col("rifling_grooves", &R::rifling_grooves),
          Col("rifling_type", &R::rifling_type),
          Col("muzzle_device", &R::muzzle_device),
+         Col("muzzle_device_name", &R::muzzle_device_name),
          Col("rail_slope_rad", &R::rail_slope_rad),
          Col("rail_slope_units", &R::rail_slope_units),
          Col("ring_height_m", &R::ring_height_m),
@@ -377,14 +378,7 @@ const Table<RifleRecord>& TableOf() {
          Col("muzzle_poi_right_rad", &R::muzzle_poi_right_rad),
          Col("muzzle_poi_units", &R::muzzle_poi_units),
          Col("muzzle_device_on", &R::muzzle_device_on),
-         Col("zeroed_with_device", &R::zeroed_with_device),
-         Col("has_suppressor", &R::has_suppressor),
-         Col("suppressor_name", &R::suppressor_name),
-         Col("suppressor_poi_up_rad", &R::suppressor_poi_up_rad),
-         Col("suppressor_poi_right_rad", &R::suppressor_poi_right_rad),
-         Col("suppressor_poi_units", &R::suppressor_poi_units),
-         Col("suppressor_on", &R::suppressor_on),
-         Col("zeroed_with_suppressor", &R::zeroed_with_suppressor)},
+         Col("zeroed_with_device", &R::zeroed_with_device)},
         nullptr,
         nullptr};
     return t;
