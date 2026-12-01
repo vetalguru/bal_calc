@@ -1,5 +1,21 @@
 package org.vetalguru.balcalc.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.material3.Icon
 import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.resources.DrawableResource
@@ -18,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -66,6 +84,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
 import org.vetalguru.balcalc.AppModel
@@ -364,7 +383,6 @@ private fun Wheel(
     hintPicture: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
 ) {
-    val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
     // The next value on the step grid: 305 m goes to 310 or 300.
     fun stepped(v: Double, dir: Int): Double {
@@ -372,60 +390,121 @@ private fun Wheel(
         val n = if (dir > 0) floor(k + 1e-9) + 1 else ceil(k - 1e-9) - 1
         return (n * step).coerceIn(from, to)
     }
-    val rowH = 26.dp
     val faded = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = LocalContentColor.current
+    // The drum: the value centred, the next values on receding tiles above
+    // (smaller) and below (larger). [shift] moves them all by a part of a
+    // step while a finger drags them, a fling coasts on or a tap rolls one in.
+    val pitch = with(LocalDensity.current) { TilePitch.toPx() }
+    var shown by remember { mutableDoubleStateOf(value) }
+    var shift by remember { mutableFloatStateOf(0f) }
+    var rolling by remember { mutableStateOf(false) }
+    LaunchedEffect(value) { if (!rolling) shown = value }
+    // Moves the drum by [dy] px: a step each time a tile reaches the
+    // window; false at an end of the range, where it gives a little and stops.
+    fun move(dy: Float): Boolean {
+        val before = shown
+        shift += dy
+        var free = true
+        while (shift > pitch / 2) {
+            val n = stepped(shown, -1)
+            if (n == shown) { shift = shift.coerceAtMost(pitch * 0.3f); free = false; break }
+            shown = n
+            shift -= pitch
+        }
+        while (shift < -pitch / 2) {
+            val n = stepped(shown, +1)
+            if (n == shown) { shift = shift.coerceAtLeast(-pitch * 0.3f); free = false; break }
+            shown = n
+            shift += pitch
+        }
+        if (shown != before) change(shown)
+        return free
+    }
+    val scope = rememberCoroutineScope()
+    var motion by remember { mutableStateOf<Job?>(null) }
+    // Back into the window, with a little spring.
+    suspend fun settle() {
+        animate(shift, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow)) { x, _ -> shift = x }
+        rolling = false
+    }
+    fun rollTo(k: Int) {
+        val n = stepped(shown, k)
+        if (n == shown) return
+        motion?.cancel()
+        rolling = true
+        shown = n
+        change(n)
+        shift = k * pitch // it starts where its tile was
+        motion = scope.launch { settle() }
+    }
+    val drum = rememberDraggableState { dy -> move(dy) }
     Column(
-        modifier.pointerInput(Unit) {
-            var acc = 0f
-            val px = rowH.toPx()
-            detectVerticalDragGestures(onDragEnd = { acc = 0f }, onDragCancel = { acc = 0f }) { ch, dy ->
-                ch.consume()
-                acc += dy
-                // Up brings the larger values in from below.
-                while (acc <= -px) { acc += px; change(stepped(current, +1)) }
-                while (acc >= px) { acc -= px; change(stepped(current, -1)) }
-            }
-        },
+        modifier.draggable(
+            drum, Orientation.Vertical,
+            onDragStarted = { motion?.cancel(); rolling = true },
+            onDragStopped = { velocity ->
+                motion = scope.launch {
+                    var last = 0f
+                    AnimationState(0f, velocity).animateDecay(exponentialDecay(frictionMultiplier = 1.6f)) {
+                        val d = this.value - last
+                        last = this.value
+                        if (!move(d)) cancelAnimation()
+                    }
+                    settle()
+                }
+            },
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) { header() }
-        val below = stepped(value, -1)
-        val above = stepped(value, +1)
-        val far = @Composable { v: Double, show: Boolean ->
-            Text(
-                if (show) text(v) else "", Modifier.height(rowH), color = faded.copy(alpha = 0.45f),
-                style = MaterialTheme.typography.bodySmall, maxLines = 1,
-            )
+        val reach = if (compact) 1 else 2
+        Box(Modifier.fillMaxWidth().height(tileOffset(reach + 0.5f) * 2 + 40.dp), contentAlignment = Alignment.Center) {
+            // The tiles in rows -3..3 around the value; the nearest drawn last, on top.
+            val tiles = (-3..3).mapNotNull { k ->
+                var v = shown
+                repeat(abs(k)) { val n = stepped(v, k.sign); if (n == v) return@mapNotNull null; v = n }
+                val at = k + shift / pitch // where it is now, in steps from the window
+                if (abs(at) > reach + 0.6f) null else Triple(k, v, at)
+            }.sortedByDescending { abs(it.third) }
+            for ((k, v, at) in tiles) {
+                val d = abs(at)
+                val near = d.coerceAtMost(1f) // 0 in the window .. 1 a step away
+                Box(
+                    Modifier
+                        .offset(y = tileOffset(d) * sign(at))
+                        .graphicsLayer {
+                            val scale = curve(d, 1f, 0.84f, 0.68f, 0.55f)
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = curve(d, 1f, 0.8f, 0.45f, 0f)
+                            rotationX = -curve(d, 0f, 38f, 58f, 70f) * sign(at)
+                            cameraDistance = 7f * density
+                        }
+                        .fillMaxWidth().height(40.dp)
+                        .background(accent.copy(alpha = 0.12f - 0.06f * near), RoundedCornerShape(8.dp))
+                        .border((1.5f - 0.5f * near).dp, accent.copy(alpha = 1f - 0.55f * near), RoundedCornerShape(8.dp))
+                        .let { m ->
+                            when (k) {
+                                0 -> m.clickable(onClick = onEdit).testTag(tag)
+                                -1 -> m.clickable { rollTo(-1) }.testTag("${tag}Prev")
+                                1 -> m.clickable { rollTo(+1) }.testTag("${tag}Next")
+                                else -> m
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        text(v),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = lerp(ink, faded, near), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        ),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
+                    )
+                }
+            }
         }
-        if (!compact) far(stepped(below, -1), below > from)
-        Text(
-            if (value > from) text(below) else "",
-            Modifier.height(rowH).clickable(enabled = value > from) { change(below) }.testTag("${tag}Prev"),
-            color = faded, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-        )
-        Box(
-            Modifier.fillMaxWidth().height(40.dp)
-                .background(accent.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-                .border(1.5.dp, accent, RoundedCornerShape(8.dp))
-                .clickable(onClick = onEdit)
-                .testTag(tag),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(
-                text(value),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = LocalContentColor.current, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                ),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
-            )
-        }
-        Text(
-            if (value < to) text(above) else "",
-            Modifier.height(rowH).padding(top = 4.dp).clickable(enabled = value < to) { change(above) }.testTag("${tag}Next"),
-            color = faded, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-        )
-        if (!compact) far(stepped(above, +1), above < to)
         val labelText = @Composable {
             Text(
                 label, style = MaterialTheme.typography.labelSmall, color = faded, maxLines = 2,
@@ -433,6 +512,22 @@ private fun Wheel(
             )
         }
         if (hint != null) Hint(hint, Modifier.testTag("${tag}Hint"), hintPicture) { labelText() } else labelText()
+    }
+}
+
+/** From one tile's centre to the next in the window's neighbourhood. */
+private val TilePitch = 31.dp
+
+/** A tile's distance from the window at [d] steps: closer together as they recede. */
+private fun tileOffset(d: Float): Dp = curve(d, 0f, 31f, 54f, 72f).dp
+
+/** [d] steps from the window (0..3) on a line through the values at 0, 1, 2 and 3 steps. */
+private fun curve(d: Float, at0: Float, at1: Float, at2: Float, at3: Float): Float {
+    val x = d.coerceIn(0f, 3f)
+    return when {
+        x <= 1f -> at0 + (at1 - at0) * x
+        x <= 2f -> at1 + (at2 - at1) * (x - 1f)
+        else -> at2 + (at3 - at2) * (x - 2f)
     }
 }
 
