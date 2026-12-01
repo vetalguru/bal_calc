@@ -15,7 +15,14 @@
     <string name="nav_armory">Зброя і набої</string>
     <string name="nav_armory_short">Зброя</string>
     <string name="nav_settings">Налаштування</string>
-    <string name="nav_settings_short">Ще</string>
+    <string name="nav_tools">Інструменти</string>
+    <string name="nav_tools_short">Інструм.</string>
+    <string name="tools_at_range">На стрільбищі</string>
+    <string name="tools_bullet">Куля</string>
+    <string name="tool_group_note">Купчастість і зміщення СТВ</string>
+    <string name="tool_stopwatch_note">Секундомір за відомою шириною; в умови</string>
+    <string name="tool_bc_note">За двома хронографами</string>
+    <string name="tool_sight_note">Штангенциркулем; у поточну гвинтівку</string>
     <string name="unit_mrad">MRAD</string>
     <string name="unit_moa">MOA</string>
     <string name="unit_m">м</string>

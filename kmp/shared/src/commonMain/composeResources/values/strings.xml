@@ -15,7 +15,14 @@
     <string name="nav_armory">Rifles and cartridges</string>
     <string name="nav_armory_short">Rifles</string>
     <string name="nav_settings">Settings</string>
-    <string name="nav_settings_short">More</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_tools_short">Tools</string>
+    <string name="tools_at_range">At the range</string>
+    <string name="tools_bullet">Bullet</string>
+    <string name="tool_group_note">Group size and where it centres</string>
+    <string name="tool_stopwatch_note">A stopwatch over a known width; into the conditions</string>
+    <string name="tool_bc_note">From two chronograph readings</string>
+    <string name="tool_sight_note">From a caliper; into the current rifle</string>
 
     <!-- Units -->
     <string name="unit_mrad">MRAD</string>

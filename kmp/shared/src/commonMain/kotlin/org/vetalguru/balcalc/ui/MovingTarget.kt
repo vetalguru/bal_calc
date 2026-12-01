@@ -142,7 +142,7 @@ fun MovingTargetCard(model: AppModel, sol: Solution, unit: String) {
 
 /** Times the target between two marks and turns that into its speed. */
 @Composable
-private fun StopwatchDialog(rangeM: Double, onDismiss: () -> Unit, onSpeed: (Double) -> Unit) {
+internal fun StopwatchDialog(rangeM: Double, onDismiss: () -> Unit, onSpeed: (Double) -> Unit) {
     var distance by remember { mutableDoubleStateOf(10.0) }
     var unit by remember { mutableStateOf("m") }
     var start by remember { mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null) }

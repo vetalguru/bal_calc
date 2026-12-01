@@ -100,6 +100,15 @@ fun ComposeUiTest.type(tag: String, value: String) {
     if (!editable) waitUntil(timeoutMillis = 10_000) { !exists(field) }
 }
 
+/** The settings: the Tools tab, then its gear (unless the settings are open there already). */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.openSettings() {
+    onNodeWithTag("navTools").performClick()
+    waitUntil(timeoutMillis = 10_000) { exists("toolsSettings") || exists("unit:mrad") }
+    if (exists("toolsSettings")) onNodeWithTag("toolsSettings").performClick()
+    waitUntil(timeoutMillis = 10_000) { exists("unit:mrad") }
+}
+
 /** How many nodes have a tag starting with [prefix] (list rows: "rifle-1", "rifle-2"…). */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.count(prefix: String): Int {
