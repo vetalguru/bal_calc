@@ -113,8 +113,13 @@ class ArmoryUiTest {
         waitForIdle()
     }
 
-    /** Opens a part of the rifle's page by its chip and waits for one of its fields. */
+    /**
+     * Opens a part of a rifle's or cartridge's page by its chip and waits for one of its fields.
+     * The page opens once its form has come from the core (Edit loads it first),
+     * so the chip is waited for: on a slow runner it was looked for too early.
+     */
     private fun ComposeUiTest.part(name: String, field: String) {
+        waitUntil(timeoutMillis = 10_000) { exists("part:$name") }
         onNodeWithTag("part:$name").press()
         waitUntil(timeoutMillis = 10_000) { exists(field) }
     }
