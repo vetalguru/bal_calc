@@ -276,6 +276,31 @@ TEST_F(Truing, MuzzleVelocityFromAHitIsTheVelocityThatMadeIt) {
               "No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction.");
 }
 
+TEST_F(Truing, RangeFromTheSoundOfAHit) {
+    const SessionConditions air = Air(15.0);
+    const storage::LoadedProfile p = storage::LoadProfile(db_, profile_).value();
+    const storage::ConditionsRecord c = ToConditions(air);
+    const double sound =
+        SpeedOfSound(c.atmosphere.temperature_k, c.atmosphere.pressure_pa, c.atmosphere.humidity);
+    const auto traj = storage::Solve(p, c, 1001.0).value().trajectory;
+    for (double range : {400.0, 800.0}) {
+        const double flight = traj.AtSlantRange(range).value().time_s;
+        const SoundRangeResult r = RangeFromHitSound(p, flight + range / sound, air);
+        ASSERT_TRUE(r.ok) << r.error;
+        EXPECT_NEAR(r.range_m, range, 0.5);
+        EXPECT_NEAR(r.flight_s, flight, 1e-3);
+        EXPECT_NEAR(r.sound_s, range / sound, 1e-3);
+        // 0.1 s of timing is some 15-30 m out there: the bullet and the sound both slower than 1 m
+        // per ms.
+        EXPECT_GT(r.metres_per_tenth, 10.0);
+        EXPECT_LT(r.metres_per_tenth, 30.0);
+    }
+    EXPECT_EQ(RangeFromHitSound(p, 0.0, air).error,
+              "Enter the time from the shot to the sound of the hit.");
+    EXPECT_EQ(RangeFromHitSound(p, 0.01, air).error, "Too short for a hit 10 m away or more.");
+    EXPECT_EQ(RangeFromHitSound(p, 60.0, air).error, "Longer than the bullet flies.");
+}
+
 TEST_F(Truing, BcCalculatorChecksItsInput) {
     const SessionConditions air = Air(15.0);
     EXPECT_EQ(BcFromChronograph("G9", 800, 700, 100, air).error, "Unknown drag table.");

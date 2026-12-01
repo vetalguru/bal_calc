@@ -14,6 +14,7 @@ import org.vetalguru.balcalc.core.BcCalc
 import org.vetalguru.balcalc.core.DsfPointIn
 import org.vetalguru.balcalc.core.DsfResult
 import org.vetalguru.balcalc.core.MvCalc
+import org.vetalguru.balcalc.core.SoundRange
 import org.vetalguru.balcalc.core.Shot
 import org.vetalguru.balcalc.core.TruingResult
 import org.vetalguru.balcalc.core.WezResult
@@ -143,6 +144,9 @@ class TruingModel internal constructor(private val app: AppModel) {
             put("rangeM", rangeM)
             put("elevation", elevation)
         })
+
+    /** The range whose bullet flight and sound back take [delayS], with the pair in today's air. */
+    suspend fun rangeFromSound(delayS: Double): SoundRange = api.get("rangeFromSound", buildJsonObject { put("delayS", delayS) })
 
     /** The air of these conditions (station pressure), as the core computes it. */
     suspend fun airState(temperatureC: Double, pressureHpa: Double, humidityPct: Double): AirState =

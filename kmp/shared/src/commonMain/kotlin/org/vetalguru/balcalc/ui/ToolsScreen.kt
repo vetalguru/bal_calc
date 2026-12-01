@@ -41,7 +41,7 @@ class ToolsNav {
     internal var sizing by mutableStateOf(false)
 }
 
-internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph, Converter, Air }
+internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph, Converter, Air, Sound }
 
 /**
  * The Tools tab: small calculations for the range and for getting ready,
@@ -57,6 +57,7 @@ fun ToolsScreen(model: AppModel, nav: ToolsNav, onSolve: () -> Unit) {
             SettingsScreen(model)
         }
         ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Sound -> SoundRangeTool(model, onBack = { nav.page = ToolsPage.List }, onSolve = onSolve)
         ToolsPage.Converter -> ConverterTool(onBack = { nav.page = ToolsPage.List })
         ToolsPage.Air -> AirTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Velocity -> VelocityFromHitTool(model, onBack = { nav.page = ToolsPage.List })
@@ -87,6 +88,9 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
                 ToolRow(Res.drawable.ic_adjust, stringResource(Res.string.tool_sizing), stringResource(Res.string.tool_sizing_note), "toolSizing") {
                     nav.sizing = true
                     nav.page = ToolsPage.Ranging
+                }
+                ToolRow(Res.drawable.ic_timer, stringResource(Res.string.tool_sound), stringResource(Res.string.tool_sound_note), "toolSound") {
+                    nav.page = ToolsPage.Sound
                 }
             }
             Section(stringResource(Res.string.tools_at_range), icon = Res.drawable.ic_my_location) {

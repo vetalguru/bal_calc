@@ -88,6 +88,17 @@
     <string name="unit_psi">psi</string>
     <string name="unit_f">°F</string>
     <string name="unit_k">K</string>
+    <string name="tool_sound">Дальність за звуком влучання</string>
+    <string name="tool_sound_note">Секундомір від пострілу до дзвону сталі</string>
+    <string name="sound_timing">Замір</string>
+    <string name="sound_how">Натисніть у мить пострілу і ще раз, коли почуєте влучання. Політ кулі і шлях звуку назад дають дальність; заміряйте кілька разів.</string>
+    <string name="sound_shot">Постріл!</string>
+    <string name="sound_hit">Влучання!</string>
+    <string name="sound_delay">Від пострілу до звуку</string>
+    <string name="sound_add">Додати замір</string>
+    <string name="sound_mean">Середнє з %1$d замірів: %2$s %3$s</string>
+    <string name="sound_parts">Куля %1$s %3$s + звук %2$s %3$s</string>
+    <string name="sound_error">±%1$s %2$s на кожні 0,1 %3$s заміру</string>
     <string name="unit_fps">фут/с</string>
     <string name="unit_yd">ярд</string>
     <string name="unit_mrad">MRAD</string>
@@ -705,6 +716,9 @@
     <string name="core_49">Жодна початкова швидкість від 2/3 до 1,5 швидкості набою не дає такої поправки.</string>
     <string name="core_50">Перевірте поправку швидкості.</string>
     <string name="core_51">Перевірте температуру, тиск і вологість.</string>
+    <string name="core_52">Введіть час від пострілу до звуку влучання.</string>
+    <string name="core_53">Замало для влучання на 10 м і далі.</string>
+    <string name="core_54">Довше, ніж летить куля.</string>
     <string name="core_41">Перевірте ціну кліку по горизонталі.</string>
     <string name="core_42">Перевірте нарізи і дульний пристрій.</string>
     <string name="core_43">Нахил планки має бути від 0 до 60 MOA (17,5 MRAD).</string>

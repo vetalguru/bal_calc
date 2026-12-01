@@ -63,6 +63,9 @@ private val coreMessages: Map<String, StringResource> = mapOf(
     "No muzzle velocity from 2/3 to 1.5 times the cartridge's gives this correction." to Res.string.core_49,
     "Check the velocity scale." to Res.string.core_50,
     "Check the temperature, pressure and humidity." to Res.string.core_51,
+    "Enter the time from the shot to the sound of the hit." to Res.string.core_52,
+    "Too short for a hit 10 m away or more." to Res.string.core_53,
+    "Longer than the bullet flies." to Res.string.core_54,
 )
 
 /** A message from the core in the app's language (unknown ones as they are). */
