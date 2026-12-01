@@ -93,8 +93,10 @@ struct RifleRecord {
     std::string maker;
     std::string model;
     int rifling_grooves = 0;
-    std::string rifling_type;   // "" | "conventional" | "polygonal" | "5r" | "other"
-    std::string muzzle_device;  // "" | "none" | "brake" | "compensator" | "flash_hider"
+    std::string rifling_type;  // "" | "conventional" | "polygonal" | "5r" | "other"
+    // "" | "none" | "brake" | "compensator" | "flash_hider" | "suppressor"
+    std::string muzzle_device;
+    std::string muzzle_device_name;  // e.g. "Ase Utra SL7" (v7)
     // The rail (base) slope, nose down: adds that much to the elevation the
     // turret has left above the zero. Its units are only for showing it.
     double rail_slope_rad = 0.0;
@@ -109,15 +111,6 @@ struct RifleRecord {
     std::string muzzle_poi_units = "moa";  // "moa" | "mrad"
     bool muzzle_device_on = true;
     bool zeroed_with_device = false;
-    // The suppressor, on its own (it may go over the muzzle device): the
-    // same shift, on now, on at the zero.
-    bool has_suppressor = false;
-    std::string suppressor_name;
-    double suppressor_poi_up_rad = 0.0;
-    double suppressor_poi_right_rad = 0.0;
-    std::string suppressor_poi_units = "moa";  // "moa" | "mrad"
-    bool suppressor_on = true;
-    bool zeroed_with_suppressor = false;
 };
 
 struct ReticleRecord {

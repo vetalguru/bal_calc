@@ -19,8 +19,10 @@ data class RifleForm(
     val riflingGrooves: Int = 0,
     /** "" | "conventional" | "polygonal" | "5r" | "other" */
     val riflingType: String = "",
-    /** "" | "none" | "brake" | "compensator" | "flash_hider" */
+    /** "" | "none" | "brake" | "compensator" | "flash_hider" | "suppressor" */
     val muzzleDevice: String = "",
+    /** The device's name, e.g. "Ase Utra SL7". */
+    val muzzleDeviceName: String = "",
     /** Where the device moves the point of impact, up and right positive, in [muzzlePoiUnits]. */
     val muzzlePoiUp: Double = 0.0,
     val muzzlePoiRight: Double = 0.0,
@@ -28,14 +30,6 @@ data class RifleForm(
     /** It counts when the device is on now but was off at the zero, or the other way round. */
     val muzzleDeviceOn: Boolean = true,
     val zeroedWithDevice: Boolean = false,
-    /** The suppressor, its own part (it may go over the muzzle device), with the same kind of shift. */
-    val hasSuppressor: Boolean = false,
-    val suppressorName: String = "",
-    val suppressorPoiUp: Double = 0.0,
-    val suppressorPoiRight: Double = 0.0,
-    val suppressorPoiUnits: String = "moa",
-    val suppressorOn: Boolean = true,
-    val zeroedWithSuppressor: Boolean = false,
     val railSlope: Double = 0.0,
     val railSlopeUnits: String = "moa",
     val ringHeightMm: Double = 0.0,

@@ -64,7 +64,7 @@ constexpr double kMaxPoiShiftRad = 0.01 + 1e-9;
 // 100 MRAD: no scope turret goes further.
 constexpr double kMaxTravelRad = 0.1 + 1e-9;
 
-// A muzzle device's or suppressor's shift: known units, within kMaxPoiShiftRad.
+// A muzzle device's shift: known units, within kMaxPoiShiftRad.
 bool ShiftOk(const std::string& units, double up, double right) {
     return OneOf(units, {kClickMoa, kClickMrad}) &&
            std::fabs(SignedRad(units, up)) <= kMaxPoiShiftRad &&
@@ -225,13 +225,13 @@ std::string Validate(const RifleForm& f) {
         return "Check the horizontal click value.";
     }
     if (!OneOf(f.rifling_type, {"", "conventional", "polygonal", "5r", "other"}) ||
-        !OneOf(f.muzzle_device, {"", "none", "brake", "compensator", "flash_hider"}) ||
+        !OneOf(f.muzzle_device,
+               {"", "none", "brake", "compensator", "flash_hider", "suppressor"}) ||
         f.rifling_grooves < 0 || f.rifling_grooves > 16) {
         return "Check the rifling and the muzzle device.";
     }
-    if (!ShiftOk(f.muzzle_poi_units, f.muzzle_poi_up, f.muzzle_poi_right) ||
-        !ShiftOk(f.suppressor_poi_units, f.suppressor_poi_up, f.suppressor_poi_right)) {
-        return "A muzzle device's or suppressor's shift must be within 10 MRAD (34 MOA).";
+    if (!ShiftOk(f.muzzle_poi_units, f.muzzle_poi_up, f.muzzle_poi_right)) {
+        return "A muzzle device's shift must be within 10 MRAD (34 MOA).";
     }
     if (!OneOf(f.rail_slope_units, {kClickMoa, kClickMrad}) || f.rail_slope < 0.0 ||
         ClickToRad(f.rail_slope_units, f.rail_slope) > kMaxRailSlopeRad) {
@@ -291,6 +291,7 @@ Result<RifleForm> LoadRifleForm(Database& db, Id rifle_id) {
     f.rifling_grooves = r.rifling_grooves;
     f.rifling_type = r.rifling_type;
     f.muzzle_device = r.muzzle_device;
+    f.muzzle_device_name = r.muzzle_device_name;
     f.rail_slope_units = r.rail_slope_units;
     f.rail_slope = Rounded(RadToClick(r.rail_slope_units, r.rail_slope_rad));
     f.ring_height_mm = r.ring_height_m * 1000.0;
@@ -299,14 +300,6 @@ Result<RifleForm> LoadRifleForm(Database& db, Id rifle_id) {
     f.muzzle_poi_right = Rounded(SignedClick(r.muzzle_poi_units, r.muzzle_poi_right_rad));
     f.muzzle_device_on = r.muzzle_device_on;
     f.zeroed_with_device = r.zeroed_with_device;
-    f.has_suppressor = r.has_suppressor;
-    f.suppressor_name = r.suppressor_name;
-    f.suppressor_poi_units = r.suppressor_poi_units;
-    f.suppressor_poi_up = Rounded(SignedClick(r.suppressor_poi_units, r.suppressor_poi_up_rad));
-    f.suppressor_poi_right =
-        Rounded(SignedClick(r.suppressor_poi_units, r.suppressor_poi_right_rad));
-    f.suppressor_on = r.suppressor_on;
-    f.zeroed_with_suppressor = r.zeroed_with_suppressor;
     if (r.scope_id) {
         auto scope = Require<ScopeRecord>(db, *r.scope_id, "scope");
         if (!scope) {
@@ -397,6 +390,7 @@ Result<Id> SaveRifleForm(Database& db, const RifleForm& f) {
     r.rifling_grooves = f.rifling_grooves;
     r.rifling_type = f.rifling_type;
     r.muzzle_device = f.muzzle_device;
+    r.muzzle_device_name = f.muzzle_device_name;
     r.rail_slope_units = f.rail_slope_units;
     r.rail_slope_rad = ClickToRad(f.rail_slope_units, f.rail_slope);
     r.ring_height_m = f.ring_height_mm / 1000.0;
@@ -405,13 +399,6 @@ Result<Id> SaveRifleForm(Database& db, const RifleForm& f) {
     r.muzzle_poi_right_rad = SignedRad(f.muzzle_poi_units, f.muzzle_poi_right);
     r.muzzle_device_on = f.muzzle_device_on;
     r.zeroed_with_device = f.zeroed_with_device;
-    r.has_suppressor = f.has_suppressor;
-    r.suppressor_name = f.suppressor_name;
-    r.suppressor_poi_units = f.suppressor_poi_units;
-    r.suppressor_poi_up_rad = SignedRad(f.suppressor_poi_units, f.suppressor_poi_up);
-    r.suppressor_poi_right_rad = SignedRad(f.suppressor_poi_units, f.suppressor_poi_right);
-    r.suppressor_on = f.suppressor_on;
-    r.zeroed_with_suppressor = f.zeroed_with_suppressor;
     r.scope_id = s.id;
     r.zero_range_m = f.zero_range_m;
     r.zero_atmosphere = {f.zero_altitude_m, f.zero_pressure_hpa * 100.0,

@@ -48,7 +48,6 @@ internal enum class WizardStep(
 ) : PagePart {
     Rifle(Res.string.rifle, Res.drawable.ic_rifle, Res.string.wizard_rifle_note),
     Barrel(Res.string.barrel_section, null, Res.string.wizard_barrel_note),
-    Suppressor(Res.string.suppressor_section, null, Res.string.wizard_suppressor_note),
     Scope(Res.string.scope, Res.drawable.ic_scope, Res.string.wizard_scope_note),
     Mount(Res.string.mount_section, Res.drawable.ic_straighten, Res.string.wizard_mount_note),
     Zero(Res.string.zero, Res.drawable.ic_my_location, null),
@@ -101,7 +100,6 @@ internal fun RifleWizard(model: AppModel, route: Route.RifleWizard, nav: ArmoryN
                 nav.push(Route.LibraryRifles { r, barrel -> f = f.withRifle(r, barrel) })
             }
             WizardStep.Barrel -> BarrelFields(f, set, wide, stability, partnerName)
-            WizardStep.Suppressor -> SuppressorFields(f, set, wide)
             WizardStep.Scope -> ScopeFields(f, set, wide, reticleList) {
                 nav.push(Route.LibraryScopes { s, c -> f = f.withScope(s, c) })
             }
@@ -142,12 +140,9 @@ private fun WizardSummary(f: RifleForm, reticles: List<ReticleItem>, onChange: (
             (stringResource(Res.string.label_twist) to "1:${n(f.twistIn, 2)} $inch" + if (f.twistLeft) " ↺" else "").takeIf { f.twistIn > 0 },
             (stringResource(Res.string.rifling_type) to listOfNotNull(rifling.takeIf { f.riflingType.isNotEmpty() },
                 f.riflingGrooves.takeIf { it > 0 }?.toString()).joinToString(", ")).takeIf { it.second.isNotEmpty() },
-            (stringResource(Res.string.muzzle_device) to muzzle).takeIf { f.muzzleDevice.isNotEmpty() },
+            (stringResource(Res.string.muzzle_device) to listOf(muzzle, f.muzzleDeviceName).filter { it.isNotBlank() }.joinToString(" · "))
+                .takeIf { f.muzzleDevice.isNotEmpty() },
             (stringResource(Res.string.muzzle_poi_up) to deviceText(f.muzzleShift)).takeIf { f.hasMuzzleDevice },
-        ),
-        WizardStep.Suppressor to listOfNotNull(
-            (stringResource(Res.string.suppressor_section) to f.suppressorName).takeIf { f.hasSuppressor && f.suppressorName.isNotBlank() },
-            (stringResource(Res.string.muzzle_poi_up) to deviceText(f.suppressorShift)).takeIf { f.hasSuppressor },
         ),
         WizardStep.Scope to listOfNotNull(
             (stringResource(Res.string.model) to listOf(f.scopeMaker, f.scopeModel).filter { it.isNotBlank() }.joinToString(" ")).takeIf { it.second.isNotBlank() },

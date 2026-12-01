@@ -296,6 +296,30 @@ ALTER TABLE scope ADD COLUMN objective_m REAL NOT NULL DEFAULT 0 CHECK (objectiv
 ALTER TABLE scope ADD COLUMN elevation_travel_rad REAL NOT NULL DEFAULT 0 CHECK (elevation_travel_rad >= 0);
 ALTER TABLE scope ADD COLUMN windage_travel_rad REAL NOT NULL DEFAULT 0 CHECK (windage_travel_rad >= 0);
 )sql"},
+        // v7: the suppressor is a muzzle device like the others, one at a
+        // time, and any device has a name. A rifle's suppressor becomes its
+        // muzzle device, with its name and shift (over a brake, the brake's
+        // shift goes). The column is made again for its new CHECK.
+        {7, R"sql(
+ALTER TABLE rifle RENAME COLUMN muzzle_device TO muzzle_device_v6;
+ALTER TABLE rifle ADD COLUMN muzzle_device TEXT NOT NULL DEFAULT ''
+    CHECK (muzzle_device IN ('', 'none', 'brake', 'compensator', 'flash_hider', 'suppressor'));
+ALTER TABLE rifle ADD COLUMN muzzle_device_name TEXT NOT NULL DEFAULT '';
+UPDATE rifle SET muzzle_device = muzzle_device_v6;
+UPDATE rifle SET muzzle_device = 'suppressor', muzzle_device_name = suppressor_name,
+    muzzle_poi_up_rad = suppressor_poi_up_rad, muzzle_poi_right_rad = suppressor_poi_right_rad,
+    muzzle_poi_units = suppressor_poi_units, muzzle_device_on = suppressor_on,
+    zeroed_with_device = zeroed_with_suppressor
+    WHERE has_suppressor <> 0;
+ALTER TABLE rifle DROP COLUMN muzzle_device_v6;
+ALTER TABLE rifle DROP COLUMN has_suppressor;
+ALTER TABLE rifle DROP COLUMN suppressor_name;
+ALTER TABLE rifle DROP COLUMN suppressor_poi_up_rad;
+ALTER TABLE rifle DROP COLUMN suppressor_poi_right_rad;
+ALTER TABLE rifle DROP COLUMN suppressor_poi_units;
+ALTER TABLE rifle DROP COLUMN suppressor_on;
+ALTER TABLE rifle DROP COLUMN zeroed_with_suppressor;
+)sql"},
     };
     return migrations;
 }

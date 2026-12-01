@@ -570,6 +570,8 @@
     <string name="muzzle_brake">ДТК (дульне гальмо)</string>
     <string name="muzzle_compensator">Компенсатор</string>
     <string name="muzzle_flash_hider">Полум’ягасник</string>
+    <string name="muzzle_suppressor">ПБС</string>
+    <string name="muzzle_device_name">Назва, наприклад Ase Utra SL7</string>
     <string name="click_horizontal">Клік по горизонталі</string>
     <string name="click_horizontal_hint">Лише якщо відрізняється від вертикального кліку. 0 — такий самий.</string>
     <string name="elevation_travel">Хід вертикалі</string>
@@ -607,13 +609,8 @@
     <string name="zeroed_with_device">Пристріляно з пристроєм</string>
     <string name="muzzle_shift_now">Зараз розрахунок враховує зміщення %1$s.</string>
     <string name="muzzle_shift_none">Зараз як при пристрілці: зміщення немає.</string>
-    <string name="core_46">Зміщення від дульного пристрою чи ПБС — не більше 10 MRAD (34 MOA).</string>
+    <string name="core_46">Зміщення від дульного пристрою — не більше 10 MRAD (34 MOA).</string>
     <string name="muzzle_device_off">Знято</string>
-    <string name="suppressor_section">ПБС</string>
-    <string name="has_suppressor">Є ПБС</string>
-    <string name="suppressor_name">ПБС, наприклад Ase Utra SL7</string>
-    <string name="zeroed_with_suppressor">Пристріляно з ПБС</string>
-    <string name="wizard_suppressor_note">ПБС зазвичай зміщує СТП. Відстріляйте групу з ним і без нього на дистанції пристрілки: різниця — його зміщення.</string>
     <string name="custom_cartridge">Свій набій</string>
     <string name="load_section">Спорядження</string>
     <string name="powder_name">Порох</string>

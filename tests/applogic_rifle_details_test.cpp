@@ -204,7 +204,7 @@ TEST_F(RifleDetails, OlderAndNewerShareFilesStillImport) {
 
     // Values a later version may add, or a damaged file: not stated, not refused.
     doc["rifle"]["rifling_type"] = "spiral";
-    doc["rifle"]["muzzle_device"] = "suppressor";  // a suppressor is its own part now
+    doc["rifle"]["muzzle_device"] = "recoil_booster";
     doc["rifle"]["rifling_grooves"] = -3;
     doc["rifle"]["rail_slope_units"] = "degrees";
     doc["rifle"]["ring_height_m"] = -0.01;
@@ -307,15 +307,12 @@ TEST_F(RifleDetails, MuzzleDeviceShiftRoundTripsAndIsChecked) {
         LoadRifleForm(db_, ImportShareJson(db_, ExportRifleJson(db_, id).value()).value().rifle_id)
             .value();
     EXPECT_DOUBLE_EQ(shared.muzzle_poi_up, -1.5);
-    EXPECT_FALSE(shared.has_suppressor);
+    EXPECT_EQ(shared.muzzle_device, "brake");
     EXPECT_FALSE(shared.muzzle_device_on);
     EXPECT_TRUE(shared.zeroed_with_device);
 
     RifleForm bad = f;
-    bad.suppressor_poi_up = 35.0;  // MOA, over 10 MRAD
-    EXPECT_TRUE(Mentions(Validate(bad), "shift must be within"));
-    bad = f;
-    bad.muzzle_poi_up = -35.0;
+    bad.muzzle_poi_up = -35.0;  // MOA, over 10 MRAD
     EXPECT_TRUE(Mentions(Validate(bad), "shift must be within"));
     bad = f;
     bad.muzzle_poi_units = kClickSmoa;
@@ -344,28 +341,22 @@ TEST(RifleDetailsShift, OnlyWhenTheDeviceDiffersFromTheZero) {
     EXPECT_DOUBLE_EQ(storage::MuzzleDeviceShift(r).up_rad, 0.0004);
     EXPECT_DOUBLE_EQ(storage::MuzzleDeviceShift(r).right_rad, -0.0001);
 
-    // A suppressor over it, on its own: the shifts add up.
+    // A suppressor is a muzzle device like the others: its shift alone.
+    r.muzzle_device = "suppressor";
     r.muzzle_device_on = true;
     r.zeroed_with_device = false;
-    r.suppressor_poi_up_rad = -0.0003;
-    r.suppressor_poi_right_rad = 0.0002;
-    EXPECT_DOUBLE_EQ(storage::MuzzleDeviceShift(r).up_rad, -0.0004);  // not stated yet
-    r.has_suppressor = true;
-    EXPECT_NEAR(storage::MuzzleDeviceShift(r).up_rad, -0.0007, 1e-15);
-    EXPECT_NEAR(storage::MuzzleDeviceShift(r).right_rad, 0.0003, 1e-15);
-    r.zeroed_with_suppressor = true;  // zeroed with the suppressor on: only the brake's
-    EXPECT_NEAR(storage::MuzzleDeviceShift(r).up_rad, -0.0004, 1e-15);
-    r.suppressor_on = false;  // then taken off: back by its shift
-    EXPECT_NEAR(storage::MuzzleDeviceShift(r).up_rad, -0.0001, 1e-15);
+    EXPECT_DOUBLE_EQ(storage::MuzzleDeviceShift(r).up_rad, -0.0004);
+    EXPECT_DOUBLE_EQ(storage::MuzzleDeviceShift(r).right_rad, 0.0001);
 }
 
 TEST_F(RifleDetails, SuppressorThatHitsLowIsDialledUp) {
     RifleForm f = Described();
     f.elevation_travel = 0.0;
     f.windage_travel = 0.0;
-    f.has_suppressor = true;
-    f.suppressor_name = "Ase Utra SL7";
-    f.suppressor_on = false;
+    f.muzzle_device = "suppressor";
+    f.muzzle_device_name = "Ase Utra SL7";
+    f.muzzle_device_on = false;
+    f.zeroed_with_device = false;
     const Id rifle = SaveRifleForm(db_, f).value();
     const Id pair = EnsureProfile(db_, rifle, SaveCartridgeForm(db_, Cartridge()).value()).value();
     SessionConditions s;
@@ -378,23 +369,50 @@ TEST_F(RifleDetails, SuppressorThatHitsLowIsDialledUp) {
 
     // On, after a zero without it: 1.5 MOA low and 0.5 MOA right = dial that much up and left.
     f.rifle_id = rifle;
-    f.suppressor_on = true;
-    f.suppressor_poi_up = -1.5;
-    f.suppressor_poi_right = 0.5;
+    f.muzzle_device_on = true;
+    f.muzzle_poi_units = kClickMoa;
+    f.muzzle_poi_up = -1.5;
+    f.muzzle_poi_right = 0.5;
     ASSERT_TRUE(SaveRifleForm(db_, f).ok());
     const SolutionSummary on = solve();
     EXPECT_NEAR(on.elevation - off.elevation, 1.5, 0.02);
     EXPECT_NEAR(on.windage - off.windage, -0.5, 0.02);
     const RifleForm g = LoadRifleForm(db_, rifle).value();
-    EXPECT_TRUE(g.has_suppressor);
-    EXPECT_EQ(g.suppressor_name, "Ase Utra SL7");
-    EXPECT_DOUBLE_EQ(g.suppressor_poi_up, -1.5);
-    EXPECT_TRUE(g.suppressor_on);
+    EXPECT_EQ(g.muzzle_device, "suppressor");
+    EXPECT_EQ(g.muzzle_device_name, "Ase Utra SL7");
+    EXPECT_DOUBLE_EQ(g.muzzle_poi_up, -1.5);
+    EXPECT_TRUE(g.muzzle_device_on);
 
     // Zeroed with it on: no change while it stays on.
-    f.zeroed_with_suppressor = true;
+    f.zeroed_with_device = true;
     ASSERT_TRUE(SaveRifleForm(db_, f).ok());
     EXPECT_NEAR(solve().elevation, off.elevation, 1e-9);
+}
+
+TEST_F(RifleDetails, OldShareFilesSuppressorIsTheMuzzleDevice) {
+    // A 1.0.4 file: the suppressor its own part, over a brake.
+    RifleForm f = Described();
+    f.muzzle_device = "brake";
+    f.muzzle_poi_up = 0.5;
+    const Id id = SaveRifleForm(db_, f).value();
+    nlohmann::json doc = nlohmann::json::parse(ExportRifleJson(db_, id).value());
+    nlohmann::json* rifle = &doc.at("rifle");
+    rifle->erase("muzzle_device_name");
+    (*rifle)["has_suppressor"] = true;
+    (*rifle)["suppressor_name"] = "Ase Utra SL7";
+    (*rifle)["suppressor_poi_up_rad"] = -units::MoaToRad(1.5);
+    (*rifle)["suppressor_poi_right_rad"] = 0.0;
+    (*rifle)["suppressor_poi_units"] = "moa";
+    (*rifle)["suppressor_on"] = true;
+    (*rifle)["zeroed_with_suppressor"] = false;
+
+    const RifleForm g =
+        LoadRifleForm(db_, ImportShareJson(db_, doc.dump()).value().rifle_id).value();
+    EXPECT_EQ(g.muzzle_device, "suppressor");
+    EXPECT_EQ(g.muzzle_device_name, "Ase Utra SL7");
+    EXPECT_NEAR(g.muzzle_poi_up, -1.5, 1e-9);
+    EXPECT_TRUE(g.muzzle_device_on);
+    EXPECT_FALSE(g.zeroed_with_device);
 }
 
 TEST(RifleDetailsReach, HalfTheTravelPlusTheRail) {
