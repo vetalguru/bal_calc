@@ -129,7 +129,7 @@ internal fun rememberStability(model: AppModel, twistIn: Double): Pair<Double?, 
 }
 
 @Composable
-private fun clickUnitText(units: String) = stringResource(
+internal fun clickUnitText(units: String) = stringResource(
     when (units) {
         "moa" -> Res.string.unit_moa
         "smoa" -> Res.string.click_smoa
@@ -294,6 +294,13 @@ internal fun ScopeFields(f: RifleForm, set: (RifleForm) -> Unit, wide: Boolean, 
         { mod -> NumberField(stringResource(Res.string.tube_diameter), f.tubeDiameterMm, { set(f.copy(tubeDiameterMm = it)) }, mod, mm, 1, 0.0, 50.0, tag = "tube") },
         { mod -> NumberField(stringResource(Res.string.objective), f.objectiveMm, { set(f.copy(objectiveMm = it)) }, mod, mm, 0, 0.0, 100.0, tag = "objective") },
     )
+    if (f.elevationClickScale != 1.0 || f.windageClickScale != 1.0) {
+        // As checked on a tall target (Tools): the solution counts by these.
+        Text(
+            stringResource(Res.string.clicks_scope_line, formatNumber(f.elevationClickScale, 4), formatNumber(f.windageClickScale, 4)),
+            color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("clicksChecked"),
+        )
+    }
     if (f.focalPlane == "sfp") {
         NumberField(stringResource(Res.string.sfp_reference), f.sfpReferenceMagnification, { set(f.copy(sfpReferenceMagnification = it)) }, unit = x, from = 0.0, to = 100.0)
     }

@@ -414,7 +414,9 @@ const Table<ScopeRecord>& TableOf() {
          Col("maker", &R::maker), Col("model", &R::model),
          Col("tube_diameter_m", &R::tube_diameter_m), Col("objective_m", &R::objective_m),
          Col("elevation_travel_rad", &R::elevation_travel_rad),
-         Col("windage_travel_rad", &R::windage_travel_rad)},
+         Col("windage_travel_rad", &R::windage_travel_rad),
+         Col("elevation_click_scale", &R::elevation_click_scale),
+         Col("windage_click_scale", &R::windage_click_scale)},
         nullptr,
         nullptr};
     return t;

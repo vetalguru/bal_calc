@@ -145,6 +145,10 @@ struct ScopeRecord {
     double objective_m = 0.0;
     double elevation_travel_rad = 0.0;
     double windage_travel_rad = 0.0;
+    // A click as checked (v8): what it turns over what it says. The solution
+    // takes the click as nominal value times this.
+    double elevation_click_scale = 1.0;
+    double windage_click_scale = 1.0;
 };
 
 // A rifle + cartridge pair: what a solution is computed for. Holds what

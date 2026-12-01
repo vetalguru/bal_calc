@@ -211,6 +211,8 @@ Result<json> ScopeJson(Database& db, Id scope_id) {
                 {"objective_m", sr.objective_m},
                 {"elevation_travel_rad", sr.elevation_travel_rad},
                 {"windage_travel_rad", sr.windage_travel_rad},
+                {"elevation_click_scale", sr.elevation_click_scale},
+                {"windage_click_scale", sr.windage_click_scale},
                 {"reticle", nullptr}};
     if (sr.reticle_id) {
         auto ret = Require<ReticleRecord>(db, *sr.reticle_id, "reticle");
@@ -355,6 +357,13 @@ Result<std::optional<Id>> ReadScope(Database& db, const json& doc) {
     s.objective_m = std::max(0.0, js.value("objective_m", 0.0));
     s.elevation_travel_rad = std::max(0.0, js.value("elevation_travel_rad", 0.0));
     s.windage_travel_rad = std::max(0.0, js.value("windage_travel_rad", 0.0));
+    // A checked click (newer files); out of 0.8..1.2 is taken as unchecked.
+    auto scale = [&js](const char* key) {
+        const double v = js.value(key, 1.0);
+        return v >= 0.8 && v <= 1.2 ? v : 1.0;
+    };
+    s.elevation_click_scale = scale("elevation_click_scale");
+    s.windage_click_scale = scale("windage_click_scale");
     if (js.contains("reticle") && !js.at("reticle").is_null()) {
         const json& jt = js.at("reticle");
         ReticleRecord t;

@@ -776,19 +776,10 @@ TEST(StorageDatabaseErrors, MigrationBlockedByReaderCanBeRetried) {
         Database db;
         ASSERT_TRUE(db.Open(file.path()).ok());
         // Back to the previous version: undo the last migration (the
-        // suppressor as a muzzle device, and the device's name).
+        // checked clicks of a scope).
         const std::string undo = R"sql(
-ALTER TABLE rifle DROP COLUMN muzzle_device_name;
-ALTER TABLE rifle DROP COLUMN muzzle_device;
-ALTER TABLE rifle ADD COLUMN muzzle_device TEXT NOT NULL DEFAULT ''
-    CHECK (muzzle_device IN ('', 'none', 'brake', 'compensator', 'flash_hider'));
-ALTER TABLE rifle ADD COLUMN has_suppressor INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE rifle ADD COLUMN suppressor_name TEXT NOT NULL DEFAULT '';
-ALTER TABLE rifle ADD COLUMN suppressor_poi_up_rad REAL NOT NULL DEFAULT 0;
-ALTER TABLE rifle ADD COLUMN suppressor_poi_right_rad REAL NOT NULL DEFAULT 0;
-ALTER TABLE rifle ADD COLUMN suppressor_poi_units TEXT NOT NULL DEFAULT 'moa';
-ALTER TABLE rifle ADD COLUMN suppressor_on INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE rifle ADD COLUMN zeroed_with_suppressor INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE scope DROP COLUMN elevation_click_scale;
+ALTER TABLE scope DROP COLUMN windage_click_scale;
 )sql";
         ASSERT_TRUE(db.connection()
                         .Execute(undo + "PRAGMA user_version = " +
@@ -810,7 +801,7 @@ ALTER TABLE rifle ADD COLUMN zeroed_with_suppressor INTEGER NOT NULL DEFAULT 0;
     Database db;
     ASSERT_TRUE(db.Open(file.path()).ok());
     EXPECT_EQ(db.SchemaVersion().value(), Database::LatestSchemaVersion());
-    EXPECT_TRUE(Repository<RifleRecord>(db).List().ok());  // the new columns are back
+    EXPECT_TRUE(Repository<ScopeRecord>(db).List().ok());  // the new columns are back
 }
 
 // --- Solution ----------------------------------------------------------------

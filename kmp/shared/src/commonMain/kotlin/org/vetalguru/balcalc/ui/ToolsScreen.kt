@@ -41,7 +41,7 @@ class ToolsNav {
     internal var sizing by mutableStateOf(false)
 }
 
-internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph, Converter, Air, Sound }
+internal enum class ToolsPage { List, Settings, Group, Ranging, Velocity, Chronograph, Converter, Air, Sound, Clicks }
 
 /**
  * The Tools tab: small calculations for the range and for getting ready,
@@ -57,6 +57,7 @@ fun ToolsScreen(model: AppModel, nav: ToolsNav, onSolve: () -> Unit) {
             SettingsScreen(model)
         }
         ToolsPage.Group -> GroupScreen(model, onBack = { nav.page = ToolsPage.List })
+        ToolsPage.Clicks -> ClickCheckTool(model, onBack = { nav.page = ToolsPage.List })
         ToolsPage.Sound -> SoundRangeTool(model, onBack = { nav.page = ToolsPage.List }, onSolve = onSolve)
         ToolsPage.Converter -> ConverterTool(onBack = { nav.page = ToolsPage.List })
         ToolsPage.Air -> AirTool(model, onBack = { nav.page = ToolsPage.List })
@@ -113,6 +114,9 @@ private fun ToolList(model: AppModel, nav: ToolsNav) {
                 }
             }
             Section(stringResource(Res.string.scope), icon = Res.drawable.ic_scope) {
+                ToolRow(Res.drawable.ic_scope, stringResource(Res.string.tool_clicks), stringResource(Res.string.tool_clicks_note), "toolClicks") {
+                    nav.page = ToolsPage.Clicks
+                }
                 ToolRow(Res.drawable.ic_straighten, stringResource(Res.string.calc_sight_title), stringResource(Res.string.tool_sight_note), "toolSight") {
                     dialog = "sight"
                 }

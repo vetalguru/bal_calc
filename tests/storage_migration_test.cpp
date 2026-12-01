@@ -234,6 +234,7 @@ TEST(StorageMigration, ReleasedMigrationsStayAsTheyShipped) {
         0xfe6b003e39b6464dULL,  // v5
         0x74f24d6da514d810ULL,  // v6
         0x968854099501e6adULL,  // v7
+        0x9d7dcd938a92c1adULL,  // v8
     };
     const auto& migrations = detail::Migrations();
     ASSERT_EQ(migrations.size(), std::size(shipped))
