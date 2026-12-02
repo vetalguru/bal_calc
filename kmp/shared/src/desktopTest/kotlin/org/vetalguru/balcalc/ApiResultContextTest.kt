@@ -20,6 +20,9 @@ import org.vetalguru.balcalc.core.Engine
 class ApiResultContextTest {
     private val ui = Executors.newSingleThreadExecutor { Thread(it, "ui") }.asCoroutineDispatcher()
     private val engine = Engine { method, _ ->
+        // A core that takes a moment, as a real one does: an answer quicker than
+        // the caller's suspension would let it go on in its own thread.
+        Thread.sleep(20)
         if (method == "fail") """{"ok":false,"error":"No such rifle."}""" else """{"ok":true,"result":{}}"""
     }
 

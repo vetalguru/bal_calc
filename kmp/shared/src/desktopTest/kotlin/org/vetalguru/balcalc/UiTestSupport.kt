@@ -50,7 +50,8 @@ fun ComposeUiTest.startApp(sample: Boolean = true, platform: FakePlatform = Fake
     if (sample) {
         waitUntil(timeoutMillis = 30_000) { exists("sample") }
         onNodeWithTag("sample").performClick()
-        waitUntil(timeoutMillis = 10_000) { exists("elevation") }
+        // The first solution on a cold runner (Windows) can take longer than 10 s.
+        waitUntil(timeoutMillis = 30_000) { exists("elevation") }
     }
     return TestApp(api, db, platform)
 }
