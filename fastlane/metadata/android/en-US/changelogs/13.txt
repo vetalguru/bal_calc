@@ -1,0 +1,4 @@
+1.0.5
+• New Tools tab: range from the reticle, velocity from a hit, chronograph, unit converter, density altitude, range by the sound of a hit, scope click check
+• Suppressor is a muzzle device in the list
+• Wind ring: clock hours and wheels that scroll like a drum

@@ -72,13 +72,15 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "BALCALC_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
-      # --no-configuration-cache: the password stays out of Gradle's cache.
-      - name: Build the release APK
+      # The APK for installing by hand, the bundle (AAB) for Google Play;
+      # both signed with the same key. --no-configuration-cache: the password
+      # stays out of Gradle's cache.
+      - name: Build the release APK and bundle
         working-directory: kmp
         env:
           BALCALC_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           BALCALC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: ./gradlew :androidApp:assembleRelease --no-configuration-cache
+        run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease --no-configuration-cache
 
       - name: Remove the keystore
         if: always()
@@ -98,9 +100,19 @@ jobs:
               exit 1
             fi
           fi
+          # The bundle is signed with the jar signature (Google Play re-signs
+          # what it delivers): the same certificate.
+          aab=$(ls kmp/androidApp/build/outputs/bundle/release/*.aab)
+          keytool -printcert -jarfile "$aab" | tee aab-certs.txt
+          if [ -n "$EXPECTED_SHA256" ] && ! grep -qi "SHA256: $EXPECTED_SHA256" aab-certs.txt; then
+            echo "::error::The bundle is not signed with the key of the installed app (ANDROID_CERT_SHA256)."
+            exit 1
+          fi
 
       - name: Attach to the release
-        run: gh release upload "$GITHUB_REF_NAME" kmp/androidApp/build/outputs/apk/release/*.apk --clobber
+        run: |
+          gh release upload "$GITHUB_REF_NAME" kmp/androidApp/build/outputs/apk/release/*.apk \
+            kmp/androidApp/build/outputs/bundle/release/*.aab --clobber
 
   windows-msi:
     name: "Windows MSI"
