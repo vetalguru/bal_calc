@@ -157,7 +157,7 @@ internal fun StopwatchDialog(rangeM: Double, onDismiss: () -> Unit, onSpeed: (Do
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.stopwatch_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField(
+                    StepperField(
                         stringResource(Res.string.stopwatch_distance), distance, { distance = it },
                         Modifier.weight(1f), from = 0.0, to = 1000.0, tag = "stopwatchDistance",
                     )

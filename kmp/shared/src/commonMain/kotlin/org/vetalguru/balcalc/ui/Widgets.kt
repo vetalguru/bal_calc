@@ -103,8 +103,11 @@ fun NumberField(
     hintPicture: (@Composable () -> Unit)? = null,
     /** After every commit (Done or focus lost), changed or not. */
     onCommitted: (() -> Unit)? = null,
-    /** Up/down halves at the field's right end (like a combo box's button): +1 or −1 step. */
-    onSpin: ((Int) -> Unit)? = null,
+    /**
+     * Up/down halves at the field's right end (like a combo box's button): the value
+     * one step up (+1) or down (−1) from the given one.
+     */
+    onSpin: ((from: Double, dir: Int) -> Double)? = null,
 ) {
     var text by remember { mutableStateOf(formatNumber(value, decimals)) }
     var focused by remember { mutableStateOf(false) }
@@ -148,7 +151,16 @@ fun NumberField(
                     }
                 }
             }),
-            trailingIcon = onSpin?.let { spin -> { SpinButtons(tag, spin) } },
+            trailingIcon = onSpin?.let { spin ->
+                {
+                    SpinButtons(tag) { dir ->
+                        // While typing, from what is typed; the text follows, or leaving the field would undo the step.
+                        val v = spin((if (focused) parseNumber(text) else null)?.coerceIn(from, to) ?: value, dir)
+                        if (focused) text = formatNumber(v, decimals)
+                        if (v != value) onEdited(v)
+                    }
+                }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
@@ -329,17 +341,14 @@ fun StepperField(
     wrap: Boolean = false,
     decimals: Int = 1,
 ) {
-    val current by rememberUpdatedState(value)
-    val edited by rememberUpdatedState(onEdited)
-    fun by(d: Double) {
-        val v = if (wrap) ((current + d) % to + to) % to else (current + d).coerceIn(from, to)
-        if (v != current) edited(v)
-    }
     // The cap first: a fill-the-row modifier after it fills only up to the cap.
     val field = if (fieldMaxWidth == Dp.Unspecified) modifier else Modifier.widthIn(max = fieldMaxWidth).then(modifier)
     NumberField(
         label, value, onEdited, field, unit, decimals, from, to, tag, unitMenu, hint, hintPicture,
-        onSpin = { dir -> by(dir * step) },
+        onSpin = { v, dir ->
+            val next = v + dir * step
+            if (wrap) (next % to + to) % to else next.coerceIn(from, to)
+        },
     )
 }
 

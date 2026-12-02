@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import org.vetalguru.balcalc.core.WindZoneIn
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.vetalguru.balcalc.AppModel
@@ -43,9 +44,14 @@ fun ConditionsScreen(model: AppModel) {
     // Pressure can be typed as station pressure or as sea-level QNH.
     var qnhMode by remember { mutableStateOf(false) }
     var qnh by remember { mutableDoubleStateOf(1013.25) }
-    fun stationFrom(qnhHpa: Double, altitude: Double) = scope.launch {
-        val p = model.stationPressure(qnhHpa, altitude)
-        model.updateConditions { it.copy(pressureHpa = p) }
+    // The last one only: a held arrow asks again before the answer comes.
+    var stationJob by remember { mutableStateOf<Job?>(null) }
+    fun stationFrom(qnhHpa: Double, altitude: Double) {
+        stationJob?.cancel()
+        stationJob = scope.launch {
+            val p = model.stationPressure(qnhHpa, altitude)
+            model.updateConditions { it.copy(pressureHpa = p) }
+        }
     }
 
     val deg = stringResource(Res.string.unit_deg)
@@ -60,29 +66,29 @@ fun ConditionsScreen(model: AppModel) {
                 val setPressureUnit = { u: PressureUnit -> model.setPrefs { it.copy(pressureUnit = u.key) } }
                 CompactFields(
                     { m ->
-                        NumberField(
+                        StepperField(
                             stringResource(Res.string.temperature), c.temperatureC,
                             { v -> model.updateConditions { it.copy(temperatureC = v) } },
-                            m, stringResource(Res.string.unit_c), from = -60.0, to = 60.0, tag = "temperature",
+                            m, stringResource(Res.string.unit_c), step = 1.0, from = -60.0, to = 60.0, tag = "temperature",
                         )
                     },
                     { m ->
-                        NumberField(
+                        StepperField(
                             stringResource(Res.string.altitude), c.altitudeM,
                             { v ->
                                 model.updateConditions { it.copy(altitudeM = v) }
                                 if (qnhMode) stationFrom(qnh, v)
                             },
-                            m, stringResource(Res.string.unit_m), decimals = 0, from = -500.0, to = 6000.0, tag = "altitude",
+                            m, stringResource(Res.string.unit_m), decimals = 0, step = 10.0, from = -500.0, to = 6000.0, tag = "altitude",
                             hint = stringResource(Res.string.altitude_hint),
                         )
                     },
                     { m ->
                         if (c.useDensityAltitude) {
-                            NumberField(
+                            StepperField(
                                 stringResource(Res.string.weather_density_altitude), c.densityAltitudeM,
                                 { v -> model.updateConditions { it.copy(densityAltitudeM = v) } },
-                                m, stringResource(Res.string.unit_m), decimals = 0, from = -2000.0, to = 8000.0,
+                                m, stringResource(Res.string.unit_m), decimals = 0, step = 10.0, from = -2000.0, to = 8000.0,
                                 tag = "densityAltitude", hint = stringResource(Res.string.density_altitude_hint),
                             )
                         } else PressureField(
@@ -97,15 +103,15 @@ fun ConditionsScreen(model: AppModel) {
                                 }
                             },
                             // Whole hPa and mmHg: 1 hPa changes nothing that matters, and it fits a narrow field.
-                            pressureUnit, setPressureUnit, m, tag = "pressure",
+                            pressureUnit, setPressureUnit, m, tag = "pressure", steps = true,
                             hint = stringResource(if (qnhMode) Res.string.pressure_qnh_hint else Res.string.pressure_station_hint),
                         )
                     },
                     { m ->
-                        NumberField(
+                        StepperField(
                             stringResource(Res.string.humidity), c.humidityPct,
                             { v -> model.updateConditions { it.copy(humidityPct = v) } },
-                            m, stringResource(Res.string.unit_percent), decimals = 0, from = 0.0, to = 100.0,
+                            m, stringResource(Res.string.unit_percent), decimals = 0, step = 5.0, from = 0.0, to = 100.0, tag = "humidity",
                             hint = stringResource(Res.string.humidity_hint),
                         )
                     },
@@ -145,10 +151,10 @@ fun ConditionsScreen(model: AppModel) {
                     { on -> model.updateConditions { it.copy(powderFollowsAir = on) } },
                 )
                 if (!c.powderFollowsAir) {
-                    NumberField(
+                    StepperField(
                         stringResource(Res.string.powder_temperature), c.powderC,
                         { v -> model.updateConditions { it.copy(powderC = v) } },
-                        Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_c), from = -60.0, to = 80.0,
+                        Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_c), step = 1.0, from = -60.0, to = 80.0, tag = "powderTemperature",
                     )
                 }
             }
@@ -172,10 +178,10 @@ fun ConditionsScreen(model: AppModel) {
                     },
                 )
                 if (zoned) {
-                    NumberField(
+                    StepperField(
                         stringResource(Res.string.zone_until), c.windUntilM,
                         { v -> model.updateConditions { it.copy(windUntilM = v) } },
-                        Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_m), decimals = 0, from = 10.0, to = 3000.0,
+                        Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_m), decimals = 0, step = 10.0, from = 10.0, to = 3000.0,
                         tag = "zoneUntil0",
                     )
                 }
@@ -241,10 +247,10 @@ fun ConditionsScreen(model: AppModel) {
                         },
                     )
                     if (!last) {
-                        NumberField(
+                        StepperField(
                             stringResource(Res.string.zone_until), z.untilM,
                             { v -> change { it.copy(untilM = v) } },
-                            Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_m), decimals = 0, from = 10.0, to = 3000.0,
+                            Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_m), decimals = 0, step = 10.0, from = 10.0, to = 3000.0,
                             tag = "zoneUntil${i + 1}",
                         )
                     }
@@ -293,10 +299,10 @@ fun ConditionsScreen(model: AppModel) {
             }
 
             Section(stringResource(Res.string.target_section), icon = Res.drawable.ic_adjust) {
-                NumberField(
+                StepperField(
                     stringResource(Res.string.target_height), c.targetHeightCm,
                     { v -> model.updateConditions { it.copy(targetHeightCm = v) } },
-                    Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_cm), decimals = 0, from = 1.0, to = 300.0,
+                    Modifier.width(COMPACT_FIELD), stringResource(Res.string.unit_cm), decimals = 0, step = 5.0, from = 1.0, to = 300.0,
                     tag = "targetHeight",
                     hint = stringResource(Res.string.target_height_hint),
                 )
@@ -308,10 +314,10 @@ fun ConditionsScreen(model: AppModel) {
                     { on -> model.updateConditions { it.copy(coriolis = on) } },
                 )
                 if (c.coriolis) {
-                    NumberField(
+                    StepperField(
                         stringResource(Res.string.latitude), c.latitudeDeg,
                         { v -> model.updateConditions { it.copy(latitudeDeg = v) } },
-                        Modifier.width(COMPACT_FIELD), deg, from = -90.0, to = 90.0, tag = "latitude",
+                        Modifier.width(COMPACT_FIELD), deg, step = 1.0, from = -90.0, to = 90.0, tag = "latitude",
                         hint = stringResource(Res.string.latitude_hint), hintPicture = { LatitudePicture() },
                     )
                     SwitchRow(
@@ -320,10 +326,10 @@ fun ConditionsScreen(model: AppModel) {
                     )
                     CompassButton(model)
                     if (c.useAzimuth) {
-                        NumberField(
+                        StepperField(
                             stringResource(Res.string.azimuth), c.azimuthDeg,
                             { v -> model.updateConditions { it.copy(azimuthDeg = v % 360) } },
-                            Modifier.width(COMPACT_FIELD), deg, decimals = 0, from = 0.0, to = 360.0, tag = "azimuth",
+                            Modifier.width(COMPACT_FIELD), deg, decimals = 0, step = 5.0, wrap = true, from = 0.0, to = 360.0, tag = "azimuth",
                             hint = stringResource(Res.string.azimuth_hint), hintPicture = { AzimuthPicture() },
                         )
                     }
@@ -333,22 +339,25 @@ fun ConditionsScreen(model: AppModel) {
     }
 }
 
-/** A plain number field: as wide as its value and unit need. */
-private val COMPACT_FIELD = 150.dp
+/** A number field on its own: as wide as its value, unit and arrows need. */
+private val COMPACT_FIELD = 200.dp
 
 /**
- * Number fields two side by side, as wide as their values need: the left
- * column (temperature, pressure with a unit to choose) up to 150 dp, the
- * right one (altitude, humidity) 120 dp, for "2500 m" with its hint; the left narrows on a small phone
- * so that two still fit in a row.
+ * Number fields two side by side: the left column (temperature, pressure with
+ * a unit to choose) takes the longer values ("760 mmHg" in Russian), the right
+ * one (altitude, humidity) is 152 dp, for "2500 m" with its hint and arrows.
+ * One per row on a phone too small for both.
  */
 @Composable
 private fun CompactFields(vararg fields: @Composable (Modifier) -> Unit) {
     BoxWithConstraints {
-        val right = 120.dp
-        val left = (maxWidth - 12.dp - right).coerceIn(120.dp, COMPACT_FIELD)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            fields.forEachIndexed { i, field -> field(Modifier.width(if (i % 2 == 0) left else right)) }
+        val gap = 8.dp
+        val right = 152.dp
+        // A dp less than the rest: rounding to pixels must not push the second to the next row.
+        val left = minOf(maxWidth - right - gap - 1.dp, FIELD_MAX)
+        val widths = if (left >= 190.dp) listOf(left, right) else listOf(FIELD_MAX)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            fields.forEachIndexed { i, field -> field(Modifier.width(widths[i % widths.size])) }
         }
     }
 }
