@@ -37,7 +37,7 @@ fun windUnitMenu(onUnit: (WindUnit) -> Unit) =
 
 /**
  * A wind speed typed in [unit] (tap the unit to change it), kept in m/s;
- * with − and + of one [unit] when [steps].
+ * with − and + of one [unit].
  */
 @Composable
 fun WindSpeedField(
@@ -48,7 +48,6 @@ fun WindSpeedField(
     onUnit: (WindUnit) -> Unit,
     modifier: Modifier = Modifier,
     tag: String? = null,
-    steps: Boolean = true,
     fieldMaxWidth: Dp = Dp.Unspecified,
     hint: String? = null,
     maxMps: Double = MAX_WIND_MPS,
@@ -57,10 +56,6 @@ fun WindSpeedField(
     val max = maxMps * unit.perMps
     val edited = { v: Double -> onMps((v / unit.perMps).coerceIn(0.0, maxMps)) }
     val menu = windUnitMenu(onUnit)
-    if (steps) {
-        StepperField(label, shown, edited, modifier, stringResource(unit.label), from = 0.0, to = max, tag = tag,
-            unitMenu = menu, fieldMaxWidth = fieldMaxWidth, hint = hint)
-    } else {
-        NumberField(label, shown, edited, modifier, stringResource(unit.label), from = 0.0, to = max, tag = tag, unitMenu = menu, hint = hint)
-    }
+    StepperField(label, shown, edited, modifier, stringResource(unit.label), from = 0.0, to = max, tag = tag,
+        unitMenu = menu, fieldMaxWidth = fieldMaxWidth, hint = hint)
 }

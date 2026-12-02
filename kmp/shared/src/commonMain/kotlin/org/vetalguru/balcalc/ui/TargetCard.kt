@@ -125,13 +125,13 @@ private fun TargetsDialog(model: AppModel, initial: List<TargetItem>, onClose: (
                     }
                     Fields(
                         false,
-                        { m -> NumberField(stringResource(Res.string.distance), t.rangeM, { rows[i] = rows[i].copy(rangeM = it) }, m,
-                            stringResource(Res.string.unit_m), 0, 10.0, 3000.0, tag = "targetRange$i") },
-                        { m -> NumberField(stringResource(Res.string.look_angle_short), t.lookAngleDeg, { rows[i] = rows[i].copy(lookAngleDeg = it) }, m,
-                            "°", 0, -60.0, 60.0) },
+                        { m -> StepperField(stringResource(Res.string.distance), t.rangeM, { rows[i] = rows[i].copy(rangeM = it) }, m,
+                            stringResource(Res.string.unit_m), step = 10.0, from = 10.0, to = 3000.0, tag = "targetRange$i", decimals = 0) },
+                        { m -> StepperField(stringResource(Res.string.look_angle_short), t.lookAngleDeg, { rows[i] = rows[i].copy(lookAngleDeg = it) }, m,
+                            "°", from = -60.0, to = 60.0, tag = "targetLook$i", decimals = 0) },
                         { m -> WindSpeedField(stringResource(Res.string.wind_speed), t.windSpeed, { rows[i] = rows[i].copy(windSpeed = it) },
                             WindUnit.of(model.state.prefs.windUnit), { u -> model.setPrefs { it.copy(windUnit = u.key) } }, m,
-                            tag = "targetWind$i", steps = false) },
+                            tag = "targetWind$i") },
                         { m ->
                             ChoiceField(
                                 stringResource(Res.string.wind_from),

@@ -2,6 +2,7 @@ package org.vetalguru.balcalc.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlin.math.pow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.vetalguru.balcalc.res.Res
@@ -45,9 +46,20 @@ fun PressureField(
     tag: String? = null,
     hint: String? = null,
     decimals: Int = unit.decimals,
+    /** Arrows that step by the unit's last shown digit (1 hPa, 1 mmHg, 0.01 inHg). */
+    steps: Boolean = false,
 ) {
-    NumberField(
-        label, hpa * unit.perHpa, { v -> onHpa(v / unit.perHpa) }, modifier, stringResource(unit.label), decimals,
-        fromHpa * unit.perHpa, toHpa * unit.perHpa, tag, pressureUnitMenu(onUnit), hint,
-    )
+    val shown = hpa * unit.perHpa
+    val edited = { v: Double -> onHpa(v / unit.perHpa) }
+    val from = fromHpa * unit.perHpa
+    val to = toHpa * unit.perHpa
+    val menu = pressureUnitMenu(onUnit)
+    if (steps) {
+        StepperField(
+            label, shown, edited, modifier, stringResource(unit.label), step = 10.0.pow(-unit.decimals),
+            from = from, to = to, tag = tag, unitMenu = menu, hint = hint, decimals = decimals,
+        )
+    } else {
+        NumberField(label, shown, edited, modifier, stringResource(unit.label), decimals, from, to, tag, menu, hint)
+    }
 }
