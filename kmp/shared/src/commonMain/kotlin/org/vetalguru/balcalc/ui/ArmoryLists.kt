@@ -281,7 +281,7 @@ private fun ItemList(
                         Text(item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                TextButton(onClick = { onEdit(item.id) }) { Text(stringResource(Res.string.edit)) }
+                TextButton(onClick = { onEdit(item.id) }, modifier = Modifier.testTag("edit:${item.title}")) { Text(stringResource(Res.string.edit)) }
                 Box {
                     ActionIcon(Res.drawable.ic_more_vert, stringResource(Res.string.more_actions), Modifier.testTag("more:${item.title}")) { menu = true }
                     DropdownMenu(menu, { menu = false }) {

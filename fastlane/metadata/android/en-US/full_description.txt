@@ -1,0 +1,28 @@
+Holdmark is a ballistic calculator for long-range shooting. It works fully offline: no account, no internet, no ads.
+
+SOLUTION
+• Elevation and windage corrections in MRAD or MOA, as turret clicks or a reticle hold
+• Point-mass trajectory with G1/G7 and radar drag curves, several BCs by velocity
+• Wind by the clock on a wind ring, up to three wind zones, gusts
+• Spin drift, Coriolis and Eötvös, look angle and cant, moving targets with lead
+• Powder temperature sensitivity, barrel length, density altitude or station pressure
+• Range card, charts, hit probability (WEZ)
+
+RIFLES AND CARTRIDGES
+• Enter a rifle on a drawing of it: barrel, muzzle device or suppressor with its point-of-impact shift, scope, mount, zero
+• Cartridges with their bullet, velocity and your own load data and chronograph spread
+• Library of bullets, factory cartridges, rifles and scopes; reticles with the hold drawn on them
+• Share a rifle or cartridge as a file or QR code
+
+TOOLS
+• Range and size from the reticle (first and second focal plane)
+• Muzzle velocity from a hit, truing from your shot log, BC calculator
+• Chronograph: mean, SD and extreme spread
+• Range by the sound of a hit on steel
+• Scope click check on a tall target, applied to the solution
+• Density altitude, unit converter, group analysis from a photo
+
+PHONE SENSORS
+• Barometer, location (altitude, latitude), compass and inclinometer fill the conditions when you ask
+
+Languages: English, Ukrainian, Russian.

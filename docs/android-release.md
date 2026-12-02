@@ -63,5 +63,9 @@ emulators and testing
 - Version: `versionName` follows `project(VERSION)` of the top-level
   `CMakeLists.txt`; `versionCode` in `kmp/androidApp/build.gradle.kts` must
   grow with every release uploaded to Google Play.
-- The app needs no Android permissions: files are opened and saved through
-  the system document picker.
+- Permissions: location (asked for only on "My location": altitude,
+  latitude, true north) and the camera (asked for only to scan a QR code or
+  take a photo). No internet. Files are opened and saved through the system
+  document picker. See `docs/privacy-policy.md`.
+- Google Play takes the bundle (`.aab`): every GitHub release has it next
+  to the APK. See `docs/google-play.md`.

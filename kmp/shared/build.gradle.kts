@@ -77,6 +77,8 @@ tasks.named<Test>("desktopTest") {
     // The core library and seed data are inputs: a rebuilt core reruns the tests.
     inputs.dir(resources).withPropertyName("coreResources").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("balcalc.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.path)
+    // Google Play's pictures (StoreAssetsTest), only when asked for: -PstoreAssets=<fastlane/metadata/android>.
+    providers.gradleProperty("storeAssets").orNull?.let { systemProperty("balcalc.storeAssets", it) }
     // The tests look for English texts: the system language must not matter.
     jvmArgs("-Duser.language=en", "-Duser.country=US")
 }

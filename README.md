@@ -33,7 +33,7 @@ Android, in Ukrainian, Russian and English.
 | `cli/` | `bal-cli` — range cards and data import from the command line |
 | `tests/` | GoogleTest suites (UI tests: `kmp/shared/src/desktopTest`) |
 | `data/seed/` | bundled starter library and its licences |
-| `docs/` | release builds for desktop and Android |
+| `docs/` | release builds for desktop and Android, Google Play, privacy policy |
 
 ## Build
 
@@ -67,7 +67,9 @@ cd kmp
 
 Packages and signed releases: [`docs/desktop-release.md`](docs/desktop-release.md),
 [`docs/android-release.md`](docs/android-release.md); a GitHub release from a tag:
-[`docs/github-release.md`](docs/github-release.md).
+[`docs/github-release.md`](docs/github-release.md); Google Play (listing in
+`fastlane/metadata/android`): [`docs/google-play.md`](docs/google-play.md).
+Privacy policy: [`docs/privacy-policy.md`](docs/privacy-policy.md).
 
 ## Command line
 
