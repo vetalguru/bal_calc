@@ -1,9 +1,11 @@
 package org.vetalguru.balcalc
 
 import java.util.concurrent.Executors
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -18,7 +20,21 @@ import org.vetalguru.balcalc.core.Engine
  * the IO thread, where a change of state races the drawing.
  */
 class ApiResultContextTest {
-    private val ui = Executors.newSingleThreadExecutor { Thread(it, "ui") }.asCoroutineDispatcher()
+    private val uiThread = Executors.newSingleThreadExecutor { Thread(it, "ui") }.asCoroutineDispatcher()
+
+    /**
+     * The UI thread takes a moment to get to the answer: quicker than the
+     * caller's suspension, it would let the caller go on in the IO thread.
+     */
+    private val ui = object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) = uiThread.dispatch(
+            context,
+            Runnable {
+                Thread.sleep(20)
+                block.run()
+            },
+        )
+    }
     private val engine = Engine { method, _ ->
         // A core that takes a moment, as a real one does: an answer quicker than
         // the caller's suspension would let it go on in its own thread.
@@ -39,7 +55,7 @@ class ApiResultContextTest {
     }
 
     @Test
-    fun answerAndFailureComeBackInTheResultContext() = ui.use {
+    fun answerAndFailureComeBackInTheResultContext() = uiThread.use {
         val api = Api(engine, resultContext = ui)
         assertEquals("ui", after(api, "state"))
         assertEquals("ui", after(api, "fail"))
